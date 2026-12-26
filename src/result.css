@@ -1,0 +1,36 @@
+body { min-width: 320px; min-height: 100vh; display: flex; flex-direction: column; }
+.top { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--card); border-bottom: 1px solid var(--line); }
+.appname { font-size: 17px; line-height: 1.1; }
+.small { font-size: 12.5px; }
+main { flex: 1; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+h2 { margin: 0; font-size: 19px; line-height: 1.2; word-break: break-word; }
+.summary { display: flex; gap: 8px; align-items: flex-start; font-weight: 500; font-size: 15px; }
+.summary .ic { margin-top: 2px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.card.lv-ok { border-left: 4px solid var(--ok); }
+.card.lv-warn { border-left: 4px solid var(--warn); }
+.card.lv-err { border-left: 4px solid var(--err); }
+.card.lv-info { border-left: 4px solid var(--info); }
+.card > * { color: var(--fg); }
+.card .summary.lv-ok, .card .summary.lv-ok .ic { color: var(--ok); }
+.card .summary.lv-warn { color: var(--warn); }
+.card .summary.lv-err { color: var(--err); }
+.card .summary.lv-info { color: var(--info); }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+td { padding: 6px 4px; border-top: 1px solid var(--line); vertical-align: top; word-break: break-word; }
+tr:first-child td { border-top: 0; }
+td:first-child { color: var(--muted); width: 38%; padding-right: 10px; }
+pre {
+  margin: 0; padding: 10px; background: var(--card2); border-radius: 8px; font: 12.5px/1.45 var(--mono);
+  white-space: pre-wrap; word-break: break-word; max-height: 260px; overflow: auto; color: var(--fg);
+}
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.prog { display: flex; flex-direction: column; gap: 8px; }
+.bar { height: 8px; border-radius: 99px; background: var(--card2); overflow: hidden; border: 1px solid var(--line); }
+.bar > i { display: block; height: 100%; width: 0; background: var(--blue); transition: width .25s; }
+.bar.ind > i { width: 35%; animation: ind 1.2s ease-in-out infinite; }
+@keyframes ind { from { margin-left: -35%; } to { margin-left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .bar.ind > i { animation: none; width: 100%; opacity: .5; } }
+.prog .row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.toast { font-size: 13px; }
+.bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--card); }

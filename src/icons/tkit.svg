@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- tKit tinsoftware – logo extension (sinh bởi scripts/icons.py) -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1d4f91"/>
+      <stop offset="1" stop-color="#0b2148"/>
+    </linearGradient>
+  </defs>
+  <polygon points="64.00,6.00 114.23,35.00 114.23,93.00 64.00,122.00 13.77,93.00 13.77,35.00" fill="url(#bg)" stroke="#3d9bff" stroke-width="6" stroke-linejoin="round"/>
+  <g fill="none" stroke="#FDE047" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M60 30 V78 Q60 94 76 94 H84" stroke-width="15"/>
+    <path d="M42 50 H82" stroke-width="13"/>
+  </g>
+</svg>
