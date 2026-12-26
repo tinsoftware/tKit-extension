@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>tKit tinsoftware</title>
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="permission.css">
+</head>
+<body>
+  <header class="top">
+    <img class="logo" src="icons/tkit.svg" alt="" width="30" height="30">
+    <h1 id="brand"></h1>
+  </header>
+  <main id="main">
+    <section class="card">
+      <div class="apphead">
+        <img src="icons/apps/tnetkit.svg" alt="" width="44" height="44">
+        <h2 id="title"></h2>
+      </div>
+      <div class="origin num" id="origin"></div>
+      <p id="question"></p>
+      <div class="lists">
+        <div class="can">
+          <div class="sec" data-i18n="permCan"></div>
+          <ul>
+            <li><span class="mk" data-ic="circle-check"></span><span data-i18n="permCan1"></span></li>
+            <li><span class="mk" data-ic="circle-check"></span><span data-i18n="permCan2"></span></li>
+          </ul>
+        </div>
+        <div class="cannot">
+          <div class="sec" data-i18n="permCannot"></div>
+          <ul>
+            <li><span class="mk" data-ic="circle-x"></span><span data-i18n="permCannot1"></span></li>
+          </ul>
+        </div>
+      </div>
+      <p class="note small muted" data-i18n="permNote"></p>
+    </section>
+    <div class="msg" id="msg" hidden></div>
+  </main>
+  <footer class="bottom">
+    <button class="btn" id="deny" data-i18n="permDeny"></button>
+    <button class="btn primary" id="allow" data-i18n="permAllow"></button>
+  </footer>
+  <script src="permission.js"></script>
+</body>
+</html>

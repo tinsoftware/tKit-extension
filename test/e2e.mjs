@@ -4,6 +4,7 @@
 //   SHOTS=<thư mục> → nơi lưu ảnh chụp / screenshot folder
 import { createRequire } from 'node:module';
 import { execFileSync, execSync } from 'node:child_process';
+import http from 'node:http';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -114,7 +115,7 @@ await step('menu chuột phải đã dựng / context menu built', async () => {
 for (const scheme of ['light', 'dark']) {
   await setStorage({ settings: { lang: 'vi', disabled: [] } });
   await step(`popup (${scheme}, vi): thấy tNetKit + phiên bản`, async () => {
-    const p = await openPage(`${base}/popup.html`, 360, 520, scheme);
+    let p = await openPage(`${base}/popup.html`, 360, 520, scheme);
     const row = p.locator('button.app[data-key="tnk"]');
     await row.waitFor();
     await p.waitForFunction(() => !document.querySelector('#refresh').disabled); // hỏi lại bằng tiếng Việt / re-query in vi
@@ -138,6 +139,22 @@ for (const scheme of ['light', 'dark']) {
     await p.locator('button.row[data-page="scan"]').click();
     await p.locator('.note.lv-ok').waitFor();
     await shot(p, `popup-app-${scheme}`);
+    // context "popup": nút chạy không cần giá trị / popup-context buttons (no value)
+    await p.locator('button.row[data-popup="tnk.scan"]').waitFor();
+    assert.match(await p.locator('main').innerText(), /Quét mạng của máy này/);
+    if (scheme === 'light') {
+      const [w2] = await Promise.all([ctx.waitForEvent('page'), p.locator('button.row[data-popup="tnk.scan"]').click()]);
+      await w2.waitForLoadState();
+      const r = JSON.parse(new URL(w2.url()).searchParams.get('r'));
+      assert.equal(r.method, 'tnk.scan');
+      assert.deepEqual(r.params, {});
+      await w2.close();
+    }
+    if (p.isClosed()) {
+      // popup tự đóng sau khi bấm → mở lại / the popup closes itself after a click → reopen
+      p = await openPage(`${base}/popup.html?app=tnk`, 360, 520, scheme);
+      await p.locator('button.row[data-page="scan"]').waitFor();
+    }
     if (scheme === 'light') {
       // hành động "page" → mở cửa sổ result.html / a page action opens the result window
       const [win] = await Promise.all([ctx.waitForEvent('page'), p.locator('button.row[data-action="tnk.whois"]').click()]);
@@ -171,6 +188,19 @@ for (const scheme of ['light', 'dark']) {
     await shot(p, `result-pro-${scheme}`);
     await btn.click();
     await p.locator('.toast.lv-ok').waitFor();
+    await p.close();
+  });
+}
+
+for (const scheme of ['light', 'dark']) {
+  await step(`result.html tnk.scan (${scheme}): bảng nhiều cột (table)`, async () => {
+    const p = await openPage(resultUrl({ app: 'tnk', method: 'tnk.scan', params: {}, label: 'Quét mạng của máy này' }), 520, 640, scheme);
+    await p.locator('table.grid').waitFor({ timeout: 10000 });
+    assert.equal(await p.locator('table.grid th').count(), 6);
+    assert.equal(await p.locator('table.grid tbody tr').count(), 4);
+    assert.match(await p.locator('table.grid').innerText(), /Hikvision/);
+    assert.match(await p.locator('table.grid thead').innerText(), /Nhà sản xuất/);
+    await shot(p, `p2-result-scan-${scheme}`);
     await p.close();
   });
 }
@@ -236,6 +266,149 @@ await step('options: kiểm tra kết nối từng app', async () => {
   await p.locator('.app[data-key="tnk"] input[type=checkbox]').check();
   await p.close();
 });
+
+// ------------------------------------------------------------ cầu nối bản web / web bridge (PROTOCOL mục 7)
+const server = http.createServer((req, res) => {
+  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+  res.end('<!doctype html><meta charset="utf-8"><title>tNetKit web (thử)</title><h1>tNetKit web bridge test</h1>');
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const PORT = server.address().port;
+const send = (pg, msg) => pg.evaluate(([id, m]) => chrome.runtime.sendMessage(id, m), [DEV_ID, msg]);
+const call = (pg, method, params = {}) => send(pg, { type: 'tkit', app: 'tnk', method, params, lang: 'vi' });
+let web;
+
+await step('web: trang localhost thấy extension (tkit-ping, không cần xin phép)', async () => {
+  await setStorage({ settings: { lang: 'vi', disabled: [] }, webPerms: {} });
+  web = await ctx.newPage();
+  await web.goto(`http://localhost:${PORT}/`);
+  assert.equal(await web.evaluate(() => typeof chrome?.runtime?.sendMessage), 'function');
+  const r = await send(web, { type: 'tkit-ping' });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(r.result.version, JSON.parse(execSync(`cat ${path.join(EXT, 'manifest.json')}`).toString()).version);
+  assert.equal(r.result.apps.tnk, true);
+  assert.equal(r.result.tnk.version, '0.1.16');
+  assert.equal(r.result.granted, null);
+});
+
+await step('web: lần đầu → cửa sổ xin phép → CHO PHÉP → nhận kết quả', async () => {
+  const winP = ctx.waitForEvent('page', { timeout: 10000 });
+  const resP = call(web, 'tnk.local');
+  const win = await winP;
+  await win.waitForLoadState();
+  assert.match(win.url(), /permission\.html\?/);
+  await win.locator('#allow').waitFor();
+  assert.match(await win.locator('main').innerText(), new RegExp(`Cho phép http://localhost:${PORT} dùng tNetKit`));
+  await win.locator('#allow').click();
+  const r = await resP;
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.deepEqual(r.result.nets, ['192.168.1.0/24']);
+  const perms = (await sw.evaluate(() => chrome.storage.local.get('webPerms'))).webPerms;
+  assert.equal(perms[`http://localhost:${PORT}`]?.allow, true);
+});
+
+await step('web: lần 2 không hỏi lại; tnk.scan trả devices + table', async () => {
+  let opened = 0;
+  const onPage = () => opened++;
+  ctx.on('page', onPage);
+  const r = await call(web, 'tnk.scan');
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(r.result.devices.length, 4);
+  assert.equal(r.result.table.cols.length, 6);
+  const p = await call(web, 'tnk.ping', { value: '192.168.1.1', count: 1 });
+  assert.equal(p.ok, true);
+  const h = await call(web, 'tkit.hello');
+  assert.equal(h.result.key, 'tnk');
+  assert.equal(h.result.actions, undefined, 'tkit.hello cho web chỉ có trường công khai / public fields only');
+  await web.waitForTimeout(300);
+  ctx.off('page', onPage);
+  assert.equal(opened, 0, 'không mở cửa sổ xin phép lần 2 / no second prompt');
+});
+
+await step('web: lệnh cấm bị từ chối (tkit.open, tnk.ports, app khác)', async () => {
+  for (const m of ['tkit.open', 'tnk.ports', 'tnk.whois', 'tkit.status']) {
+    const r = await call(web, m, { page: 'scan', value: '192.168.1.1' });
+    assert.equal(r.ok, false, m);
+    assert.equal(r.error.code, 'forbidden', m);
+  }
+  const r = await send(web, { type: 'tkit', app: 'tfa', method: 'tfa.open', params: { value: 'C:\\' } });
+  assert.equal(r.error.code, 'forbidden');
+  const s = await call(web, 'tnk.scan', { value: '8.8.8.0/24' });
+  assert.equal(s.error.code, 'scope');
+});
+
+await step('web: cổng connect nhận tiến độ rồi kết quả / port gets progress then result', async () => {
+  const out = await web.evaluate((id) => new Promise((res) => {
+    const port = chrome.runtime.connect(id);
+    const prog = [];
+    port.onMessage.addListener((m) => { if (m.progress) prog.push(m.progress); else res({ prog, m }); });
+    port.postMessage({ type: 'tkit', app: 'tnk', method: 'tnk.scan', params: { value: '192.168.1.0/24' } });
+  }), DEV_ID);
+  assert.ok(out.prog.length >= 2, JSON.stringify(out.prog));
+  assert.equal(out.m.ok, true);
+  assert.equal(out.m.result.devices.length, 4);
+});
+
+await step('web: origin khác (127.0.0.1) → TỪ CHỐI → nhớ, không hỏi lại', async () => {
+  const w2 = await ctx.newPage();
+  await w2.goto(`http://127.0.0.1:${PORT}/`);
+  const winP = ctx.waitForEvent('page', { timeout: 10000 });
+  const resP = call(w2, 'tnk.local');
+  const win = await winP;
+  await win.locator('#deny').click();
+  const r = await resP;
+  assert.equal(r.error?.code, 'denied', JSON.stringify(r));
+  let opened = 0;
+  const onPage = () => opened++;
+  ctx.on('page', onPage);
+  const r2 = await call(w2, 'tnk.local');
+  assert.equal(r2.error?.code, 'denied');
+  await w2.waitForTimeout(300);
+  ctx.off('page', onPage);
+  assert.equal(opened, 0);
+  await w2.close();
+});
+
+for (const scheme of ['light', 'dark']) {
+  await step(`permission.html (${scheme}) – ảnh chụp`, async () => {
+    const p = await openPage(`${base}/permission.html?origin=${encodeURIComponent('https://tnetkit.tinsoftware.net')}&app=tnk`, 460, 560, scheme);
+    await p.locator('#allow').waitFor();
+    assert.match(await p.locator('#allow').innerText(), /CHO PHÉP/);
+    assert.match(await p.locator('#deny').innerText(), /TỪ CHỐI/);
+    await shot(p, `p2-permission-${scheme}`);
+    await p.close();
+  });
+}
+await step('permission.html (en) – ảnh chụp', async () => {
+  await setStorage({ settings: { lang: 'en', disabled: [] } });
+  const p = await openPage(`${base}/permission.html?origin=${encodeURIComponent('https://tnetkit.tinsoftware.net')}&app=tnk`, 460, 560, 'light');
+  await p.locator('#allow', { hasText: 'ALLOW' }).waitFor();
+  assert.match(await p.locator('main').innerText(), /Allow https:\/\/tnetkit\.tinsoftware\.net to use tNetKit/);
+  await shot(p, 'p2-permission-en-light');
+  await p.close();
+  await setStorage({ settings: { lang: 'vi', disabled: [] } });
+});
+
+for (const scheme of ['light', 'dark']) {
+  await step(`options (${scheme}): danh sách trang web + THU HỒI`, async () => {
+    const p = await openPage(`${base}/options.html`, 900, 1100, scheme);
+    await p.locator(`.site[data-origin="http://localhost:${PORT}"]`).waitFor();
+    assert.match(await p.locator('#web').innerText(), /Đã cho phép/);
+    assert.match(await p.locator('#web').innerText(), /Đã từ chối/);
+    await shot(p, `p2-options-${scheme}`);
+    if (scheme === 'dark') {
+      await p.locator(`.site[data-origin="http://localhost:${PORT}"] button`).click();
+      await p.locator(`.site[data-origin="http://localhost:${PORT}"]`).waitFor({ state: 'detached' });
+      const perms = (await sw.evaluate(() => chrome.storage.local.get('webPerms'))).webPerms;
+      assert.ok(!perms[`http://localhost:${PORT}`], 'đã thu hồi / revoked');
+      const r = await send(web, { type: 'tkit-ping' });
+      assert.equal(r.result.granted, null);
+    }
+    await p.close();
+  });
+}
+await web?.close();
+server.close();
 
 await ctx.close();
 rmSync(PROFILE, { recursive: true, force: true });

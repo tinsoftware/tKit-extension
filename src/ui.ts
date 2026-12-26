@@ -68,3 +68,8 @@ export async function runAction(hello: Hello, action: KitAction, raw: string | u
   if (!m.ok) return openResult({ ...base, bad: (raw ?? '').trim().slice(0, 300), match: action.match });
   return openResult({ ...base, params: { value: m.value } });
 }
+
+/** Hành động context "popup": không cần giá trị, params rỗng. / A "popup" action: no value, empty params. */
+export async function runPopupAction(hello: Hello, action: KitAction): Promise<void> {
+  return openResult({ app: hello.key, method: action.id, params: {}, label: action.label });
+}

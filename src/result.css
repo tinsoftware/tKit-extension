@@ -34,3 +34,11 @@ pre {
 .prog .row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
 .toast { font-size: 13px; }
 .bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--card); }
+/* bảng nhiều cột (table) – cuộn ngang khi hẹp / multi-column table, scrolls sideways when narrow */
+.grid-wrap { overflow-x: auto; margin: 0 -6px; }
+table.grid { font-size: 11.5px; min-width: 100%; }
+table.grid th { text-align: left; font: 600 11.5px var(--head); color: var(--muted); padding: 5px 6px 5px 2px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.grid td { width: auto; color: var(--fg); padding: 5px 6px 5px 2px; word-break: normal; overflow-wrap: normal; }
+table.grid td:first-child { color: var(--fg); width: auto; font-family: var(--mono); white-space: nowrap; }
+table.grid tr:first-child td { border-top: 0; }
+table.grid tbody tr:hover td { background: var(--card2); }

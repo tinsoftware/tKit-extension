@@ -184,5 +184,74 @@
   },
   "permsTitle": {
     "message": "Quyền:"
+  },
+  "runInApp": {
+    "message": "Chạy trong app"
+  },
+  "match_path": {
+    "message": "một đường dẫn tệp / thư mục (C:\\…, \\\\máy\\…, file:///…)"
+  },
+  "err_denied": {
+    "message": "Trang web chưa được cho phép dùng app."
+  },
+  "err_forbidden": {
+    "message": "Lệnh này không dành cho trang web."
+  },
+  "permTitle": {
+    "message": "Cho phép trang web dùng tNetKit?"
+  },
+  "permQuestion": {
+    "message": "Cho phép $1 dùng tNetKit trên máy này (quét mạng nội bộ, ping)?"
+  },
+  "permCan": {
+    "message": "Trang được"
+  },
+  "permCan1": {
+    "message": "Xem mạng của máy này (dải nội bộ, IP, gateway)"
+  },
+  "permCan2": {
+    "message": "Quét mạng nội bộ (chỉ dải riêng, tối đa 1024 địa chỉ) và ping"
+  },
+  "permCannot": {
+    "message": "Trang không được"
+  },
+  "permCannot1": {
+    "message": "Mở app, quét cổng, quét địa chỉ công cộng, dùng app tKit khác"
+  },
+  "permNote": {
+    "message": "Trang sẽ nhận kết quả (IP, tên, MAC thiết bị trong mạng) – chỉ cho phép trang bạn tin cậy. Thu hồi bất cứ lúc nào ở Tuỳ chọn của tKit tinsoftware."
+  },
+  "permAllow": {
+    "message": "CHO PHÉP"
+  },
+  "permDeny": {
+    "message": "TỪ CHỐI"
+  },
+  "permDone": {
+    "message": "Đã ghi lựa chọn – có thể đóng cửa sổ này."
+  },
+  "permBad": {
+    "message": "Yêu cầu không hợp lệ."
+  },
+  "webTitle": {
+    "message": "Trang web dùng app"
+  },
+  "webHint": {
+    "message": "Bản web tNetKit (tnetkit.tinsoftware.net) có thể nhờ app tNetKit trên máy quét mạng nội bộ, ping – mỗi trang phải được bạn cho phép lần đầu."
+  },
+  "webNone": {
+    "message": "Chưa có trang nào."
+  },
+  "webAllowed": {
+    "message": "Đã cho phép · $1"
+  },
+  "webDenied": {
+    "message": "Đã từ chối · $1"
+  },
+  "webRevoke": {
+    "message": "THU HỒI"
+  },
+  "webForget": {
+    "message": "XOÁ"
   }
 }

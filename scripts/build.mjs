@@ -12,8 +12,8 @@ const DIST = path.join(ROOT, 'dist');
 const watch = process.argv.includes('--watch');
 // --store: bản nộp cửa hàng, bỏ trường key (cửa hàng tự cấp ID) / store build without the dev key
 const store = process.argv.includes('--store');
-const ENTRIES = ['background', 'popup', 'result', 'options'];
-const STATIC = ['popup.html', 'result.html', 'options.html', 'common.css', 'popup.css', 'result.css', 'options.css', '_locales', 'fonts', 'icons'];
+const ENTRIES = ['background', 'popup', 'result', 'options', 'permission'];
+const STATIC = ['popup.html', 'result.html', 'options.html', 'permission.html', 'common.css', 'popup.css', 'result.css', 'options.css', 'permission.css', '_locales', 'fonts', 'icons'];
 // Khoá công khai cố định ID bản dev (nijjajgpikhdjfnophlofihfamkgcmfd) – chỉ Chrome. / Pins the dev ID – Chrome only.
 const DEV_KEY = (await readFile(path.join(ROOT, 'scripts', 'dev-key.b64'), 'utf8')).trim();
 const GECKO_ID = 'tkit@tinsoftware.net';
@@ -22,8 +22,14 @@ const pkg = JSON.parse(await readFile(path.join(ROOT, 'package.json'), 'utf8'));
 const base = JSON.parse(await readFile(path.join(SRC, 'manifest.json'), 'utf8'));
 base.version = pkg.version;
 
+// Cầu nối bản web (PROTOCOL mục 7): chỉ tnetkit.tinsoftware.net; bản dev thêm localhost / 127.0.0.1 để thử.
+// Web bridge: only tnetkit.tinsoftware.net; dev builds add localhost / 127.0.0.1 for testing.
+const WEB_ORIGINS = ['https://tnetkit.tinsoftware.net/*'];
+const DEV_WEB_ORIGINS = ['http://localhost/*', 'http://127.0.0.1/*'];
+
 function chromeManifest() {
-  return store ? { ...base } : { ...base, key: DEV_KEY };
+  const externally_connectable = { matches: store ? [...WEB_ORIGINS] : [...WEB_ORIGINS, ...DEV_WEB_ORIGINS] };
+  return store ? { ...base, externally_connectable } : { ...base, key: DEV_KEY, externally_connectable };
 }
 
 function firefoxManifest() {
@@ -32,6 +38,7 @@ function firefoxManifest() {
   // Firefox MV3: trang nền (event page) thay service worker. / Firefox MV3: event page instead of a service worker.
   m.background = { scripts: ['background.js'] };
   m.browser_specific_settings = { gecko: { id: GECKO_ID, strict_min_version: '115.0' } };
+  // Firefox chưa hỗ trợ externally_connectable → cầu nối bản web chỉ có trên Chromium. / Not supported by Firefox yet.
   return m;
 }
 

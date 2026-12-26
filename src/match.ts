@@ -2,7 +2,7 @@
 // Validate / normalise a value before sending it to the app (PROTOCOL §3 – `match`).
 // Không import gì để test chạy thẳng bằng node:test. / No imports so node:test can run it directly.
 
-export type MatchKind = 'ip' | 'mac' | 'host' | 'ipOrHost' | 'url' | 'any';
+export type MatchKind = 'ip' | 'mac' | 'host' | 'ipOrHost' | 'url' | 'path' | 'any';
 
 export interface MatchResult {
   ok: boolean;
@@ -85,6 +85,52 @@ export function parseUrl(s: string): URL | null {
   }
 }
 
+// Ký tự không được có trong đường dẫn Windows (ngoài ":" sau ổ đĩa). / Characters not allowed in a Windows path.
+const BAD_PATH = /[<>"|?*\u0000-\u001f]/;
+
+/**
+ * Đường dẫn tệp / thư mục → dạng app hiểu. / File or folder path → the form the app expects.
+ * - Windows `C:\…` (chấp nhận `C:/…`, đổi `/` → `\`) · UNC `\\máy\chia-sẻ\…`
+ * - URL `file:///C:/…` → `C:\…` · `file://máy/chia-sẻ/…` → `\\máy\chia-sẻ\…` · `file:///home/…` → `/home/…` (Linux / macOS)
+ * Bỏ ngoặc kép bao quanh ("C:\Program Files\"). Trả null nếu không phải đường dẫn. / Returns null if not a path.
+ */
+export function parsePath(raw: string): string | null {
+  let s = raw.trim();
+  if (s.length >= 2 && ((s[0] === '"' && s.endsWith('"')) || (s[0] === "'" && s.endsWith("'")))) s = s.slice(1, -1).trim();
+  if (!s || s.length > 32767) return null;
+  if (/^file:/i.test(s)) {
+    let u: URL;
+    try {
+      u = new URL(s);
+    } catch {
+      return null;
+    }
+    let p: string;
+    try {
+      p = decodeURIComponent(u.pathname);
+    } catch {
+      return null;
+    }
+    if (u.hostname && u.hostname !== 'localhost') {
+      // file://máy/chia-sẻ/… → UNC
+      const rest = p.replace(/^\/+/, '').replace(/\//g, '\\');
+      return rest ? parsePath(`\\\\${u.hostname}\\${rest}`) : null;
+    }
+    if (/^\/[A-Za-z]:(\/|$)/.test(p)) return parsePath(p.slice(1));
+    // đường dẫn Linux / macOS / Unix path
+    return p.startsWith('/') && !/[\u0000-\u001f]/.test(p) ? p : null;
+  }
+  if (/^[A-Za-z]:([\\/]|$)/.test(s)) {
+    const p = s[0].toUpperCase() + ':' + (s.slice(2).replace(/\//g, '\\') || '\\');
+    return BAD_PATH.test(p.slice(2)) ? null : p;
+  }
+  if (/^(\\\\|\/\/)[^\\/\s]+[\\/][^\\/]+/.test(s)) {
+    const p = s.replace(/\//g, '\\');
+    return BAD_PATH.test(p) ? null : p;
+  }
+  return null;
+}
+
 function hostOf(s: string): string {
   // URL → tên máy; bỏ cổng ở dạng host:port / URL → host name; strip :port
   const u = parseUrl(s) ?? (/^[^\s/]+\//.test(s) ? parseUrl(`http://${s}`) : null);
@@ -102,6 +148,7 @@ function hostOf(s: string): string {
  * - host: tên miền (chấp nhận URL → lấy tên miền) / domain (URL → its host)
  * - ipOrHost: một trong hai / either
  * - url: http(s) URL
+ * - path: đường dẫn Windows / UNC / URL file:/// (xem parsePath) / Windows, UNC or file:/// path
  * - any: chữ không rỗng / any non-empty text
  */
 export function matchValue(kind: MatchKind | string | undefined, raw: string | undefined | null): MatchResult {
@@ -128,6 +175,11 @@ export function matchValue(kind: MatchKind | string | undefined, raw: string | u
     case 'url': {
       const u = parseUrl(s);
       return u ? { ok: true, value: u.href } : bad;
+    }
+    case 'path': {
+      // không gộp khoảng trắng (tên tệp có thể có 2 dấu cách) / keep inner spaces as typed
+      const p = parsePath((raw ?? '').trim());
+      return p ? { ok: true, value: p } : bad;
     }
     case 'any':
     case undefined:

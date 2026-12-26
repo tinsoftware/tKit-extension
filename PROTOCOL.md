@@ -1,4 +1,4 @@
-# Giao thức extension **tKit tinsoftware** ↔ app tKit (phiên bản 1)
+# Giao thức extension **tKit tinsoftware** ↔ app tKit (phiên bản 1 – bổ sung đợt 2)
 
 Phương án tổng: `docs/tkit-extension.md` ở tinsoftware/tFolderAudit (bản gốc). Tài liệu này là **hợp đồng chi tiết** – đổi thì sửa ở đây
 **và** `src/tkit_browser.pas` (bản gốc tFolderAudit, chép y nguyên sang mọi app).
@@ -39,10 +39,17 @@ Mã lỗi: `unknown_method` · `bad_params` · `scope` (ngoài phạm vi đượ
   "actions": [ { "id": "tnk.ping", "label": "Ping", "icon": "activity",
                  "contexts": ["selection"], "match": "ipOrHost", "kind": "read" }, … ] }
 ```
-- `contexts`: nơi hiện trong menu chuột phải – `selection` (chữ đang chọn) · `link` · `video` · `page` (trang hiện tại).
-- `match` (kiểm tra giá trị trước khi gọi): `ip` · `mac` · `host` (tên miền) · `ipOrHost` · `url` · `any`.
+- `contexts`: nơi hiện – menu chuột phải: `selection` (chữ đang chọn) · `link` · `video` · `page` (trang hiện tại);
+  `popup`: **nút trong khung app của popup**, chạy không cần giá trị (`params` rỗng `{}`), vd. `tva.queue`, `tfa.downloads`, `tnk.scan`.
+- `match` (kiểm tra giá trị trước khi gọi): `ip` · `mac` · `host` (tên miền) · `ipOrHost` · `url` ·
+  `path` (đường dẫn tệp / thư mục – xem dưới) · `any`.
 - `kind`: `read` (chỉ đọc) · `action` (làm thay đổi / chạy việc – chỉ khi người dùng bấm).
-- Extension gửi giá trị đã chọn trong `params.value` (chữ đã cắt khoảng trắng; link / video: URL; page: URL trang).
+- Extension gửi giá trị trong `params.value` theo thứ tự: chữ đang chọn (đã cắt khoảng trắng) → `link`: URL của link (`linkUrl`) →
+  `video`: URL video (`srcUrl`; video không có src tải được – `blob:` / `data:` / `mediastream:` (MSE, YouTube…) – thì gửi URL trang) →
+  `page`: URL trang. Context `popup` không gửi `value`.
+- `match: "path"` nhận và chuẩn hoá: `C:\…` (cả `C:/…` → `C:\…`, `E:` → `E:\`) · UNC `\\máy\chia-sẻ\…` (cả `//máy/…`) ·
+  URL `file:///C:/…` → `C:\…`, `file://máy/chia-sẻ/…` → `\\máy\chia-sẻ\…`, `file:///home/…` → `/home/…` (giải mã `%xx`);
+  bỏ ngoặc kép bao quanh; từ chối đường dẫn tương đối, có `< > " | ? *`, đường dẫn Unix trần (`/home/…` – dễ nhầm với chữ thường).
 
 ### `tkit.open` – mở app chính ở một trang
 `{ "page": "scan" }` → `{ "ok": true }`. Chỉ trang có trong `pages` (app chạy `<exe> --page <trang>` như skill tkit-link mục 5).
@@ -55,10 +62,13 @@ Mã lỗi: `unknown_method` · `bad_params` · `scope` (ngoài phạm vi đượ
 ```jsonc
 { "title": "Ping 192.168.1.1", "summary": "4/4 trả lời · trung bình 2 ms", "level": "ok",
   "rows": [ ["Địa chỉ", "192.168.1.1"], ["Nhà sản xuất", "Routerboard.com"] ],   // bảng 2 cột (tuỳ chọn)
+  "table": { "cols": ["IP", "Tên", "MAC"], "rows": [ ["192.168.1.1", "router", "4C:5E:0C:11:22:33"] ] },  // bảng nhiều cột (tuỳ chọn)
   "text": "…",                                                                    // khối chữ đơn cách (tuỳ chọn)
   "buttons": [ { "label": "Mở trong tNetKit", "method": "tkit.open", "params": { "page": "tools" } } ] }
 ```
-Không bao giờ chứa mật khẩu / khoá (Wi-Fi, SNMP, token).
+- `table` (từ đợt 2): bảng nhiều cột – `cols` tiêu đề, `rows` mỗi dòng một mảng cùng số phần tử (chuỗi / số / `null`); extension hiện
+  dưới `rows`, cột đầu không xuống dòng, hẹp thì cuộn ngang; nút *Chép* chép dạng TSV. App có thể thêm trường riêng (vd. `devices`) cho trang web đọc.
+- Không bao giờ chứa mật khẩu / khoá (Wi-Fi, SNMP, token).
 
 ## 5. Lệnh riêng – đợt 1: tNetKit (`tnk`)
 
@@ -71,6 +81,66 @@ Không bao giờ chứa mật khẩu / khoá (Wi-Fi, SNMP, token).
 | `tnk.dns` | `value` (tên miền / URL) | read | A / AAAA / MX / TXT … |
 | `tnk.device` | `value` (IP / MAC / URL trang quản trị) | read | thiết bị trong Kho thiết bị: tên, nhóm, ghi chú, nhà sản xuất, cổng switch, lần cuối thấy |
 
-## 6. Kiểm tra
+## 6. Lệnh riêng – đợt 2
+
+| Lệnh | params | kind | contexts · match | Ghi chú |
+|---|---|---|---|---|
+| `tva.download` | `value` (URL), `rule?` (id quy tắc tải) | action | `link` · `video` · `page` · `url` | giao link cho tVideoAuto: đang chạy thì thêm vào hàng đợi, chưa chạy thì mở app |
+| `tva.queue` | – | read | `popup` | đang tải gì: `table` (tên · tiến độ · tốc độ · trạng thái) hoặc `rows` |
+| `tfa.open` | `value` (đường dẫn), `page?` (mặc định `tree`) | action | `selection` · `link` · `page` · `path` | mở tFolderAudit quét thư mục đó; không đọc tệp từ trình duyệt |
+| `tfa.downloads` | – | action | `popup` | quét thư mục Tải về của người dùng (`--page tree`) |
+| `tnk.local` | – | read | `popup` (và cầu nối web) | mạng của máy này – xem dưới |
+| `tnk.scan` | `value?` (CIDR / dải; mặc định mạng của máy này) | action | `popup` (và cầu nối web) | quét LAN – xem dưới |
+
+**`tnk.local`** → dạng mục 4 + trường cho trang web:
+```jsonc
+{ "title": "Mạng của máy này", "summary": "192.168.1.0/24", "level": "info", "rows": [ ["Ethernet", "192.168.1.50/24 · gateway 192.168.1.1"] ],
+  "nets": ["192.168.1.0/24"],                     // LocalSubnets – các dải nội bộ quét được (bỏ card ảo / VPN)
+  "ifaces": [ { "name": "Ethernet", "desc": "Intel(R) I219-V", "ip": "192.168.1.50", "prefix": 24, "mask": "255.255.255.0",
+                "gateway": "192.168.1.1", "mac": "00:15:5D:01:02:03", "net": "192.168.1.0/24" } ] }
+```
+**`tnk.scan`** – **chỉ dải nội bộ** (RFC 1918, CGNAT, link-local, loopback – kể cả khi Cài đặt cho phép quét công cộng), tối đa /22
+(1024 địa chỉ), theo `CheckScope`, ghi `audit.log` (`extension-web-scan`); có `progress`; **không** ghi lịch sử quét / Kho thiết bị / cảnh báo.
+Lỗi: `scope` (ngoài dải nội bộ) · `bad_params` (dải sai / quá /22) · `busy`.
+```jsonc
+{ "title": "Quét mạng 192.168.1.0/24", "summary": "4 thiết bị đang bật / 254 địa chỉ · 6 s", "level": "ok",
+  "range": "192.168.1.0/24", "total": 254,
+  "table": { "cols": ["IP", "Tên", "MAC", "Nhà sản xuất", "Loại", "Cổng mở"], "rows": [ ["192.168.1.1", "router", "4C:5E:…", "Routerboard.com", "Router / cổng mạng", "53, 80, 443"] ] },
+  "devices": [ { "ip": "192.168.1.1", "name": "router", "mac": "4C:5E:0C:11:22:33", "vendor": "Routerboard.com",
+                 "kind": "Router / cổng mạng", "kindId": "router", "ports": [53, 80, 443], "self": false, "gateway": true } ],
+  "buttons": [ { "label": "Mở trong tNetKit", "method": "tkit.open", "params": { "page": "scan" } } ] }
+```
+`kindId`: `unknown` · `router` · `pc` · `server` · `printer` · `camera` · `nas` · `phone` · `iot` · `network` · `vm`.
+
+## 7. Cầu nối bản web
+
+Trang web của tinsoftware gọi app trên máy **qua extension** (không mở cổng mạng trên máy):
+
+- `externally_connectable.matches`: `https://tnetkit.tinsoftware.net/*`; bản build dev thêm `http://localhost/*` và `http://127.0.0.1/*`
+  (mọi cổng) để thử; bản `--store` chỉ có tên miền thật. Firefox chưa hỗ trợ `externally_connectable` → chỉ Chromium (Chrome / Edge / Brave / Cốc Cốc).
+- Trang gửi: `chrome.runtime.sendMessage(EXT_ID, msg)` → nhận `{ "ok": true, "result": … }` hoặc `{ "ok": false, "error": { "code", "message" } }`.
+  Lệnh lâu (`tnk.scan`) có thể dùng cổng: `port = chrome.runtime.connect(EXT_ID); port.postMessage(msg)` → `{ "progress": {done,total,text} }` 0..n lần
+  rồi đúng một tin `{ ok, result | error }`, extension đóng cổng.
+- `EXT_ID`: bản dev `nijjajgpikhdjfnophlofihfamkgcmfd`; ID Chrome Web Store / Edge Add-ons thêm khi có (trang web thử lần lượt).
+
+```jsonc
+{ "type": "tkit-ping" }                    // extension có mặt không – không cần xin phép
+→ { "ok": true, "result": { "ext": "tkit", "version": "0.1.0", "protocol": 1, "apps": { "tnk": true },
+                            "tnk": { "version": "0.1.16", "update": "" },   // null nếu chưa cài / chưa kết nối app
+                            "granted": true } }                             // true / false đã chọn · null chưa hỏi
+{ "type": "tkit", "app": "tnk", "method": "tnk.scan", "params": { "value": "192.168.1.0/24" }, "lang": "vi" }   // lang tuỳ chọn
+```
+- **Lệnh dành cho web** (chỉ các lệnh này, chỉ app `tnk`): `tkit.hello` (extension chỉ trả `app` · `key` · `version` · `protocol` · `pro` ·
+  `update` · `page` – không `exe`, `pages`, `actions`) · `tnk.local` · `tnk.scan` · `tnk.ping`. Lệnh khác (`tkit.open`, `tnk.ports`,
+  `tnk.whois`…, mọi app khác) → lỗi `forbidden` (không hỏi phép, không gọi app). `params` phải là object, tối đa 2 KB.
+- **Xin phép**: lần đầu mỗi origin extension mở cửa sổ *“Cho phép <origin> dùng tNetKit trên máy này (quét mạng nội bộ, ping)?”* –
+  **CHO PHÉP** / **TỪ CHỐI**; lựa chọn nhớ trong `storage.local` (`webPerms`), lần sau không hỏi. Đóng cửa sổ không bấm = từ chối lần đó (không nhớ).
+  Trang tuỳ chọn liệt kê các trang đã cho phép / từ chối, **Thu hồi** / **Xoá** để hỏi lại.
+- Mã lỗi thêm: `forbidden` (origin / lệnh không được phép) · `denied` (người dùng từ chối) · `busy` (trang đang có một lần quét) ·
+  `native` (chưa cài / chưa kết nối app) + mã lỗi của app (mục 2).
+- Extension không gửi gì lên máy chủ; trang web nhận kết quả và tự chịu trách nhiệm (bản web tNetKit chỉ hiển thị trong trình duyệt).
+
+## 8. Kiểm tra
 - App: `printf` khung tin vào stdin của `<app>-cli chrome-extension://nijjajgpikhdjfnophlofihfamkgcmfd/` → đọc khung tin trả về (test trong CI từng app).
-- Extension: Playwright Chromium nạp extension (`--load-extension`) + chương trình nhận giả `test/fake-host.py` (cùng giao thức) hoặc bản thật.
+- Extension: Playwright Chromium nạp extension (`--load-extension`) + chương trình nhận giả `test/fake-host.py` (cùng giao thức) hoặc bản thật;
+  cầu nối web: trang thử phục vụ ở `http://localhost:<cổng>` gọi `sendMessage` → cửa sổ xin phép → CHO PHÉP → kết quả; lần 2 không hỏi; lệnh cấm bị từ chối.

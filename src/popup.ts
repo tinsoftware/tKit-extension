@@ -5,7 +5,7 @@ import { KIT_APPS, appByKey, type KitApp } from './apps';
 import { getDiscovery, nativeCall, KitError, type Discovery, type Hello, type Status } from './native';
 import { icon } from './icons';
 import { initI18n, t } from './i18n';
-import { brandHtml, extBrandHtml, h, runAction } from './ui';
+import { brandHtml, extBrandHtml, h, runAction, runPopupAction } from './ui';
 
 const main = document.getElementById('main')!;
 const refreshBtn = document.getElementById('refresh') as HTMLButtonElement;
@@ -112,6 +112,18 @@ function showApp(a: KitApp, hi: Hello) {
           say(errText(e as KitError, a), 'err');
         }
       } }, h('span', { html: icon('external-link') }), h('span', { class: 'lbl' }, p.label)))));
+  }
+
+  // context "popup": nút chạy không cần giá trị (params rỗng) / runs without a value (empty params)
+  const popActs = (hi.actions ?? []).filter((x) => x.contexts?.includes('popup'));
+  if (popActs.length) {
+    main.append(h('div', { class: 'sec' }, t('runInApp')));
+    main.append(h('div', { class: 'rows' }, ...popActs.map((act) =>
+      h('button', { class: 'row', 'data-popup': act.id, onclick: async () => {
+        await runPopupAction(hi, act);
+        window.close();
+      } }, h('span', { html: icon(act.icon) }), h('span', { class: 'lbl' }, act.label),
+        act.kind === 'action' ? h('span', { class: 'tag' }, t('kindAction')) : null))));
   }
 
   const pageActs = (hi.actions ?? []).filter((x) => x.contexts?.includes('page'));

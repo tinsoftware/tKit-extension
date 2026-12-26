@@ -1,10 +1,10 @@
 // Gọi app tKit qua Native Messaging theo PROTOCOL.md. / Call tKit apps over Native Messaging per PROTOCOL.md.
-import { ext, getLang } from './ext';
+import { ext, getLang, type Lang } from './ext';
 import { KIT_APPS, type KitApp } from './apps';
 import type { MatchKind } from './match';
 
 export type Level = 'ok' | 'warn' | 'err' | 'info';
-export type Context = 'selection' | 'link' | 'video' | 'page';
+export type Context = 'selection' | 'link' | 'video' | 'page' | 'popup';
 
 export interface KitAction {
   id: string;            // tên lệnh / method (tnk.ping)
@@ -33,12 +33,16 @@ export interface Hello {
 export interface StatusLine { icon?: string; text: string; level?: Level }
 export interface Status { lines?: StatusLine[]; badge?: string }
 
+/** Bảng nhiều cột (PROTOCOL mục 4 – `table`). / Multi-column table. */
+export interface ResultTable { cols: string[]; rows: (string | number | null)[][] }
+
 export interface ResultButton { label: string; method: string; params?: Record<string, unknown> }
 export interface KitResult {
   title?: string;
   summary?: string;
   level?: Level;
   rows?: [string, string][];
+  table?: ResultTable;
   text?: string;
   buttons?: ResultButton[];
   ok?: boolean;
@@ -73,9 +77,9 @@ function unwrap(msg: any, id: number): unknown {
 }
 
 /** Lệnh ngắn: runtime.sendNativeMessage. / Short command: runtime.sendNativeMessage. */
-export async function nativeCall<T = unknown>(host: string, method: string, params: Record<string, unknown> = {}, timeoutMs = 15000): Promise<T> {
+export async function nativeCall<T = unknown>(host: string, method: string, params: Record<string, unknown> = {}, timeoutMs = 15000, langOverride?: Lang): Promise<T> {
   const id = nextId();
-  const lang = await getLang();
+  const lang = langOverride ?? (await getLang());
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const reply = await Promise.race([
@@ -96,9 +100,10 @@ export async function nativeStream<T = unknown>(
   method: string,
   params: Record<string, unknown>,
   onProgress: (p: Progress) => void,
+  langOverride?: Lang,
 ): Promise<T> {
   const id = nextId();
-  const lang = await getLang();
+  const lang = langOverride ?? (await getLang());
   return new Promise<T>((resolve, reject) => {
     let done = false;
     let port: chrome.runtime.Port;
