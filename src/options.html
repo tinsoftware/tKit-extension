@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>tKit tinsoftware</title>
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <img src="icons/tkit.svg" alt="" width="40" height="40">
+      <div>
+        <h1 id="brand"></h1>
+        <div class="muted" data-i18n="optionsTitle"></div>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2 data-i18n="langTitle"></h2>
+      <p class="muted small" data-i18n="langHint"></p>
+      <select id="lang">
+        <option value="auto" data-i18n="langAuto"></option>
+        <option value="vi">Tiếng Việt</option>
+        <option value="en">English</option>
+      </select>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="appsTitle"></h2>
+      <p class="muted small" data-i18n="appsHint"></p>
+      <div id="apps" class="apps"></div>
+      <div class="actions"><button class="btn primary" id="testAll"></button></div>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="privacyTitle"></h2>
+      <p class="small" data-i18n="privacyText"></p>
+      <p class="small muted"><span data-i18n="permsTitle"></span> nativeMessaging · contextMenus · storage · activeTab</p>
+    </section>
+    <footer class="small muted" id="foot"></footer>
+  </div>
+  <script src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,188 @@
+{
+  "appName": {
+    "message": "tKit tinsoftware"
+  },
+  "appDesc": {
+    "message": "Connects your browser to tKit desktop apps: right-click an IP, MAC or domain to check it in the app. No data collected."
+  },
+  "actionTitle": {
+    "message": "tKit tinsoftware"
+  },
+  "refresh": {
+    "message": "Refresh"
+  },
+  "options": {
+    "message": "Options"
+  },
+  "installed": {
+    "message": "Installed apps"
+  },
+  "notInstalled": {
+    "message": "Not installed"
+  },
+  "openAppPage": {
+    "message": "$1 – product page"
+  },
+  "introText": {
+    "message": "tKit tinsoftware links this browser with tKit apps on your computer: right-click an IP, MAC, domain or link to check it with the app, open the right screen in the app, and see quick status here. All work is done by the app on this computer – nothing is sent to tinsoftware."
+  },
+  "howTitle": {
+    "message": "How to connect"
+  },
+  "howStep1": {
+    "message": "Install a tKit app (links below)."
+  },
+  "howStep2Html": {
+    "message": "In the app open <b>Settings › Linked apps</b> and press <b>CONNECT BROWSER</b>."
+  },
+  "howStep3": {
+    "message": "Come back here and press Refresh."
+  },
+  "updateAvailable": {
+    "message": "New version $1"
+  },
+  "notConnectedTitle": {
+    "message": "Not connected"
+  },
+  "notConnectedHint": {
+    "message": "Not connected – open the app › Settings › Linked apps › Connect browser"
+  },
+  "needProTitle": {
+    "message": "Pro feature"
+  },
+  "needPro": {
+    "message": "This feature needs Pro in the app."
+  },
+  "activatePro": {
+    "message": "ACTIVATE PRO"
+  },
+  "back": {
+    "message": "Back"
+  },
+  "openInApp": {
+    "message": "Open in app"
+  },
+  "opened": {
+    "message": "Opened in $1"
+  },
+  "onThisPage": {
+    "message": "On this page"
+  },
+  "kindAction": {
+    "message": "action"
+  },
+  "productPage": {
+    "message": "Product page"
+  },
+  "selectHint": {
+    "message": "Tip: select text › right-click"
+  },
+  "checking": {
+    "message": "Checking…"
+  },
+  "running": {
+    "message": "Working…"
+  },
+  "close": {
+    "message": "Close"
+  },
+  "copy": {
+    "message": "Copy"
+  },
+  "copied": {
+    "message": "Copied"
+  },
+  "done": {
+    "message": "Done"
+  },
+  "errorTitle": {
+    "message": "Error"
+  },
+  "err_unknown_method": {
+    "message": "The app does not know this command – update the app."
+  },
+  "err_bad_params": {
+    "message": "Invalid value."
+  },
+  "err_scope": {
+    "message": "Outside the range the app is allowed to scan (app › Settings › Scan scope)."
+  },
+  "err_pro": {
+    "message": "This feature needs Pro in the app."
+  },
+  "err_busy": {
+    "message": "The app is busy – try again in a moment."
+  },
+  "err_not_found": {
+    "message": "Not found."
+  },
+  "err_internal": {
+    "message": "Internal error in the app."
+  },
+  "badValueTitle": {
+    "message": "Value not suitable"
+  },
+  "badValue": {
+    "message": "“$1” needs $2."
+  },
+  "match_ip": {
+    "message": "an IP address"
+  },
+  "match_mac": {
+    "message": "a MAC address"
+  },
+  "match_host": {
+    "message": "a domain name"
+  },
+  "match_ipOrHost": {
+    "message": "an IP address or host name"
+  },
+  "match_url": {
+    "message": "a web address (URL)"
+  },
+  "match_any": {
+    "message": "some text"
+  },
+  "optionsTitle": {
+    "message": "Options"
+  },
+  "langTitle": {
+    "message": "Language"
+  },
+  "langHint": {
+    "message": "Language of this extension and of the text returned by the apps."
+  },
+  "langAuto": {
+    "message": "Automatic (browser)"
+  },
+  "appsTitle": {
+    "message": "tKit apps"
+  },
+  "appsHint": {
+    "message": "Show / hide each app in the right-click menu and test its connection."
+  },
+  "showInMenu": {
+    "message": "In menu"
+  },
+  "testConnection": {
+    "message": "Test"
+  },
+  "testAll": {
+    "message": "TEST ALL"
+  },
+  "notTested": {
+    "message": "Not tested yet"
+  },
+  "connected": {
+    "message": "Connected · v$1"
+  },
+  "privacyTitle": {
+    "message": "Privacy"
+  },
+  "privacyText": {
+    "message": "No data is collected or sent to tinsoftware. Only what you select (text, link, current page address) is passed to the tKit app on this same computer, and only when you click."
+  },
+  "permsTitle": {
+    "message": "Permissions:"
+  }
+}

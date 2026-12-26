@@ -1,0 +1,63 @@
+/* tKit tinsoftware – kiểu chung (TS-SKILL: Chakra Petch tiêu đề/nút/số, Exo 2 nội dung; sáng / tối). */
+@font-face { font-family: 'Chakra Petch'; font-weight: 600; src: url('fonts/ChakraPetch-600.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Chakra Petch'; font-weight: 700; src: url('fonts/ChakraPetch-700.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Exo 2'; font-weight: 400; src: url('fonts/Exo2-400.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Exo 2'; font-weight: 500; src: url('fonts/Exo2-500.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Exo 2'; font-weight: 700; src: url('fonts/Exo2-700.ttf') format('truetype'); font-display: swap; }
+
+:root {
+  color-scheme: light dark;
+  --blue: #3d9bff;          /* phần còn lại của tên thương hiệu / rest of brand names */
+  --t: #F87171;             /* chữ t nền sáng / "t" on light */
+  --bg: #f4f7fb; --card: #ffffff; --card2: #eef3fa; --line: #dbe4ef;
+  --fg: #13233d; --muted: #5b6b82;
+  --btn: #1f7ae0; --btn-fg: #ffffff;
+  --ok: #15803d; --warn: #b45309; --err: #dc2626; --info: #1f7ae0; --dot: #f97316;
+  --head: 'Chakra Petch', 'Exo 2', system-ui, sans-serif;
+  --body: 'Exo 2', system-ui, sans-serif;
+  --mono: ui-monospace, 'Cascadia Mono', 'DejaVu Sans Mono', Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --t: #FDE047;           /* chữ t nền tối / "t" on dark */
+    --bg: #0c1524; --card: #142036; --card2: #1a2943; --line: #26385a;
+    --fg: #e6edf7; --muted: #93a4bd;
+    --btn: #3d9bff; --btn-fg: #04101f;
+    --ok: #4ade80; --warn: #fbbf24; --err: #f87171; --info: #60a5fa;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--fg); font: 400 14px/1.45 var(--body); }
+h1, h2, h3, button, .num, .head { font-family: var(--head); }
+a { color: var(--blue); }
+.ic { width: 18px; height: 18px; flex: none; vertical-align: middle; }
+.ic.sm { width: 14px; height: 14px; }
+.ic.lg { width: 22px; height: 22px; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+
+.brand { font-family: var(--head); font-weight: 700; white-space: nowrap; }
+.b-t { color: var(--t); }
+.b-rest { color: var(--blue); }
+.tinsw { font-weight: 600; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font: 700 13px/1 var(--head); letter-spacing: .02em; cursor: pointer;
+  border: 1px solid var(--line); background: var(--card); color: var(--fg);
+  border-radius: 8px; padding: 8px 12px; min-height: 34px;
+}
+.btn:hover { border-color: var(--blue); }
+.btn.primary { background: var(--btn); color: var(--btn-fg); border-color: var(--btn); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn:disabled { opacity: .55; cursor: default; }
+.icon-btn {
+  display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; padding: 0;
+}
+.icon-btn:hover { border-color: var(--blue); color: var(--blue); }
+.muted { color: var(--muted); }
+.lv-ok { color: var(--ok); } .lv-warn { color: var(--warn); } .lv-err { color: var(--err); } .lv-info { color: var(--info); }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }

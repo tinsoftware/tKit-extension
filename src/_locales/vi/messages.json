@@ -1,0 +1,188 @@
+{
+  "appName": {
+    "message": "tKit tinsoftware"
+  },
+  "appDesc": {
+    "message": "Nối trình duyệt với app tKit trên máy: chuột phải IP, MAC, tên miền để app kiểm tra, mở trong app. Không thu thập dữ liệu."
+  },
+  "actionTitle": {
+    "message": "tKit tinsoftware"
+  },
+  "refresh": {
+    "message": "Làm mới"
+  },
+  "options": {
+    "message": "Tuỳ chọn"
+  },
+  "installed": {
+    "message": "App đã cài"
+  },
+  "notInstalled": {
+    "message": "Chưa cài"
+  },
+  "openAppPage": {
+    "message": "Trang giới thiệu $1"
+  },
+  "introText": {
+    "message": "tKit tinsoftware nối trình duyệt với app tKit trên máy: chuột phải vào IP, MAC, tên miền hay link để app kiểm tra, mở đúng màn hình trong app và xem nhanh tình trạng ngay tại đây. Mọi việc do app trên chính máy này làm – không gửi gì về tinsoftware."
+  },
+  "howTitle": {
+    "message": "Cách kết nối"
+  },
+  "howStep1": {
+    "message": "Cài một app tKit (link bên dưới)."
+  },
+  "howStep2Html": {
+    "message": "Trong app mở <b>Cài đặt › Ứng dụng liên kết</b> rồi bấm <b>KẾT NỐI TRÌNH DUYỆT</b>."
+  },
+  "howStep3": {
+    "message": "Quay lại đây và bấm Làm mới."
+  },
+  "updateAvailable": {
+    "message": "Có bản mới $1"
+  },
+  "notConnectedTitle": {
+    "message": "Chưa kết nối"
+  },
+  "notConnectedHint": {
+    "message": "Chưa kết nối – mở app › Cài đặt › Ứng dụng liên kết › Kết nối trình duyệt"
+  },
+  "needProTitle": {
+    "message": "Tính năng Pro"
+  },
+  "needPro": {
+    "message": "Tính năng này cần bản Pro của app."
+  },
+  "activatePro": {
+    "message": "KÍCH HOẠT PRO"
+  },
+  "back": {
+    "message": "Quay lại"
+  },
+  "openInApp": {
+    "message": "Mở trong app"
+  },
+  "opened": {
+    "message": "Đã mở trong $1"
+  },
+  "onThisPage": {
+    "message": "Với trang này"
+  },
+  "kindAction": {
+    "message": "thao tác"
+  },
+  "productPage": {
+    "message": "Trang giới thiệu"
+  },
+  "selectHint": {
+    "message": "Mẹo: chọn chữ › chuột phải"
+  },
+  "checking": {
+    "message": "Đang kiểm tra…"
+  },
+  "running": {
+    "message": "Đang chạy…"
+  },
+  "close": {
+    "message": "Đóng"
+  },
+  "copy": {
+    "message": "Chép"
+  },
+  "copied": {
+    "message": "Đã chép"
+  },
+  "done": {
+    "message": "Xong"
+  },
+  "errorTitle": {
+    "message": "Lỗi"
+  },
+  "err_unknown_method": {
+    "message": "App không biết lệnh này – hãy cập nhật app."
+  },
+  "err_bad_params": {
+    "message": "Giá trị không hợp lệ."
+  },
+  "err_scope": {
+    "message": "Ngoài phạm vi app được phép quét (app › Cài đặt › Phạm vi quét)."
+  },
+  "err_pro": {
+    "message": "Tính năng này cần bản Pro của app."
+  },
+  "err_busy": {
+    "message": "App đang bận – thử lại sau giây lát."
+  },
+  "err_not_found": {
+    "message": "Không tìm thấy."
+  },
+  "err_internal": {
+    "message": "Lỗi bên trong app."
+  },
+  "badValueTitle": {
+    "message": "Giá trị không phù hợp"
+  },
+  "badValue": {
+    "message": "“$1” cần $2."
+  },
+  "match_ip": {
+    "message": "một địa chỉ IP"
+  },
+  "match_mac": {
+    "message": "một địa chỉ MAC"
+  },
+  "match_host": {
+    "message": "một tên miền"
+  },
+  "match_ipOrHost": {
+    "message": "một địa chỉ IP hoặc tên máy / tên miền"
+  },
+  "match_url": {
+    "message": "một địa chỉ web (URL)"
+  },
+  "match_any": {
+    "message": "một đoạn chữ"
+  },
+  "optionsTitle": {
+    "message": "Tuỳ chọn"
+  },
+  "langTitle": {
+    "message": "Ngôn ngữ"
+  },
+  "langHint": {
+    "message": "Ngôn ngữ của extension và của chữ app trả về."
+  },
+  "langAuto": {
+    "message": "Tự động (theo trình duyệt)"
+  },
+  "appsTitle": {
+    "message": "App tKit"
+  },
+  "appsHint": {
+    "message": "Hiện / ẩn từng app trong menu chuột phải và kiểm tra kết nối."
+  },
+  "showInMenu": {
+    "message": "Trong menu"
+  },
+  "testConnection": {
+    "message": "Kiểm tra"
+  },
+  "testAll": {
+    "message": "KIỂM TRA TẤT CẢ"
+  },
+  "notTested": {
+    "message": "Chưa kiểm tra"
+  },
+  "connected": {
+    "message": "Đã kết nối · v$1"
+  },
+  "privacyTitle": {
+    "message": "Quyền riêng tư"
+  },
+  "privacyText": {
+    "message": "Không thu thập, không gửi dữ liệu về tinsoftware. Chỉ thứ bạn chọn (chữ, link, địa chỉ trang hiện tại) được chuyển tới app tKit trên chính máy này, và chỉ khi bạn bấm."
+  },
+  "permsTitle": {
+    "message": "Quyền:"
+  }
+}
