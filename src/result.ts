@@ -46,11 +46,21 @@ function renderResult(r: KitResult) {
   if (Array.isArray(r.rows) && r.rows.length) {
     kids.push(h('table', {}, h('tbody', {}, ...r.rows.map((row) => h('tr', {}, h('td', {}, String(row?.[0] ?? '')), h('td', {}, String(row?.[1] ?? '')))))));
   }
+  const tb = r.table;
+  if (tb && Array.isArray(tb.cols) && Array.isArray(tb.rows)) {
+    // bảng nhiều cột (PROTOCOL mục 4 – table) / multi-column table
+    const cell = (v: unknown) => (v === null || v === undefined ? '' : String(v));
+    kids.push(h('div', { class: 'grid-wrap' }, h('table', { class: 'grid' },
+      h('thead', {}, h('tr', {}, ...tb.cols.map((c) => h('th', {}, cell(c))))),
+      h('tbody', {}, ...tb.rows.map((row) => h('tr', {}, ...tb.cols.map((_, i) => h('td', {}, cell(Array.isArray(row) ? row[i] : '')))))))));
+  }
   if (r.text) kids.push(h('pre', {}, r.text));
   if (!kids.length) kids.push(summary(level, r.ok ? t('done') : JSON.stringify(r)));
   const btns = h('div', { class: 'btns' });
   for (const b of Array.isArray(r.buttons) ? r.buttons : []) btns.append(actionButton(b));
-  const copyText = [r.title, r.summary, ...(r.rows ?? []).map((x) => `${x[0]}: ${x[1]}`), r.text].filter(Boolean).join('\n');
+  const tableText = tb && Array.isArray(tb.cols) && Array.isArray(tb.rows)
+    ? [tb.cols.join('\t'), ...tb.rows.map((x) => (Array.isArray(x) ? x : []).map((v) => v ?? '').join('\t'))].join('\n') : '';
+  const copyText = [r.title, r.summary, ...(r.rows ?? []).map((x) => `${x[0]}: ${x[1]}`), tableText, r.text].filter(Boolean).join('\n');
   if (copyText) btns.append(copyBtn(copyText));
   kids.push(btns);
   main.replaceChildren(card(level, ...kids));

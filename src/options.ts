@@ -4,7 +4,8 @@ import { ext, getSettings, saveSettings, type LangSetting } from './ext';
 import { KIT_APPS, type KitApp } from './apps';
 import { nativeCall, KitError, isNotConnected, type Hello } from './native';
 import { icon } from './icons';
-import { initI18n, t, applyI18n } from './i18n';
+import { initI18n, t, applyI18n, uiLang } from './i18n';
+import type { WebPerms } from './webbridge';
 import { brandHtml, extBrandHtml, h, TINSOFTWARE_HTML } from './ui';
 
 const tests = new Map<string, () => Promise<void>>();
@@ -51,6 +52,28 @@ function appRow(a: KitApp, enabled: boolean): HTMLElement {
     state);
 }
 
+/** Danh sách trang web đã cho phép / từ chối (cầu nối bản web) + Thu hồi. / Allowed / denied websites + revoke. */
+async function renderWeb() {
+  const box = document.getElementById('web')!;
+  const perms = ((await ext.storage.local.get('webPerms')).webPerms ?? {}) as WebPerms;
+  const list = Object.entries(perms).sort((a, b) => b[1].at - a[1].at);
+  if (!list.length) {
+    box.replaceChildren(h('div', { class: 'muted small empty' }, t('webNone')));
+    return;
+  }
+  const when = (at: number) => new Date(at).toLocaleString(uiLang === 'vi' ? 'vi-VN' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' });
+  box.replaceChildren(...list.map(([origin, p]) =>
+    h('div', { class: 'site', 'data-origin': origin },
+      h('span', { class: p.allow ? 'lv-ok' : 'lv-err', html: icon(p.allow ? 'circle-check' : 'circle-x', 'sm') }),
+      h('div', {},
+        h('div', { class: 'o num' }, origin),
+        h('div', { class: 'muted small' }, t(p.allow ? 'webAllowed' : 'webDenied', when(p.at)))),
+      h('button', { class: 'btn', onclick: async () => {
+        await ext.runtime.sendMessage({ type: 'web-revoke', origin });
+        await renderWeb();
+      } }, t(p.allow ? 'webRevoke' : 'webForget')))));
+}
+
 async function init() {
   await initI18n();
   document.getElementById('brand')!.innerHTML = extBrandHtml();
@@ -64,11 +87,15 @@ async function init() {
     applyI18n();
     renderApps((await getSettings()).disabled);
     setTestAll();
+    await renderWeb();
     // chữ trên menu là chữ app trả về → hỏi lại app bằng ngôn ngữ mới / menu labels come from apps → re-query
     await ext.runtime.sendMessage({ type: 'refresh' }).catch(() => undefined);
   });
   renderApps(s.disabled);
   setTestAll();
+  await renderWeb();
+  // trang khác cho phép / thu hồi → cập nhật / refresh when permissions change elsewhere
+  ext.storage.onChanged.addListener((ch) => { if (ch.webPerms) void renderWeb(); });
 }
 
 function setTestAll() {

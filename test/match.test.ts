@@ -79,3 +79,26 @@ test('matchValue: mac, url, any', () => {
   no('any', '   ');
   no('lạ', 'x');
 });
+
+test('match path: Windows / UNC / file:///', () => {
+  ok('path', 'C:\\Users\\An\\Downloads', 'C:\\Users\\An\\Downloads');
+  ok('path', '  "D:\\Ảnh cưới\\2024"  ', 'D:\\Ảnh cưới\\2024');
+  ok('path', 'c:/Users/An/Tải về/', 'C:\\Users\\An\\Tải về\\');
+  ok('path', 'E:', 'E:\\');
+  ok('path', '\\\\NAS-01\\share\\Kế toán', '\\\\NAS-01\\share\\Kế toán');
+  ok('path', '//nas/share/a b', '\\\\nas\\share\\a b');
+  ok('path', 'file:///C:/Users/An/T%E1%BA%A3i%20v%E1%BB%81/a.pdf', 'C:\\Users\\An\\Tải về\\a.pdf');
+  ok('path', 'file://nas/share/docs/x.txt', '\\\\nas\\share\\docs\\x.txt');
+  ok('path', 'file:///home/an/Downloads', '/home/an/Downloads');
+  ok('path', 'file://localhost/C:/Temp', 'C:\\Temp');
+  // giữ 2 dấu cách trong tên / keeps double spaces in names
+  ok('path', 'C:\\a  b', 'C:\\a  b');
+  no('path', 'Downloads\\a.txt');
+  no('path', 'https://example.com/a.pdf');
+  no('path', 'C:\\a|b');
+  no('path', 'C:\\a?b');
+  no('path', '\\\\server');
+  no('path', '/home/an');      // đường dẫn Unix trần không nhận (dễ nhầm) / bare Unix paths rejected
+  no('path', 'file://nas/');
+  no('path', '');
+});

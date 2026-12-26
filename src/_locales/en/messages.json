@@ -184,5 +184,74 @@
   },
   "permsTitle": {
     "message": "Permissions:"
+  },
+  "runInApp": {
+    "message": "Run in the app"
+  },
+  "match_path": {
+    "message": "a file / folder path (C:\\…, \\\\server\\…, file:///…)"
+  },
+  "err_denied": {
+    "message": "The web page is not allowed to use the app."
+  },
+  "err_forbidden": {
+    "message": "This command is not available to web pages."
+  },
+  "permTitle": {
+    "message": "Allow this website to use tNetKit?"
+  },
+  "permQuestion": {
+    "message": "Allow $1 to use tNetKit on this computer (local network scan, ping)?"
+  },
+  "permCan": {
+    "message": "The page can"
+  },
+  "permCan1": {
+    "message": "See this computer's network (local ranges, IP, gateway)"
+  },
+  "permCan2": {
+    "message": "Scan the local network (private ranges only, up to 1024 addresses) and ping"
+  },
+  "permCannot": {
+    "message": "The page cannot"
+  },
+  "permCannot1": {
+    "message": "Open the app, scan ports, scan public addresses, use other tKit apps"
+  },
+  "permNote": {
+    "message": "The page receives the results (IP, name, MAC of devices on your network) – only allow sites you trust. Revoke at any time in tKit tinsoftware Options."
+  },
+  "permAllow": {
+    "message": "ALLOW"
+  },
+  "permDeny": {
+    "message": "DENY"
+  },
+  "permDone": {
+    "message": "Choice saved – you can close this window."
+  },
+  "permBad": {
+    "message": "Invalid request."
+  },
+  "webTitle": {
+    "message": "Websites using the apps"
+  },
+  "webHint": {
+    "message": "The tNetKit web app (tnetkit.tinsoftware.net) can ask tNetKit on this computer to scan the local network and ping – each site must be allowed by you first."
+  },
+  "webNone": {
+    "message": "No sites yet."
+  },
+  "webAllowed": {
+    "message": "Allowed · $1"
+  },
+  "webDenied": {
+    "message": "Denied · $1"
+  },
+  "webRevoke": {
+    "message": "REVOKE"
+  },
+  "webForget": {
+    "message": "REMOVE"
   }
 }

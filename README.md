@@ -7,12 +7,18 @@ giữa trình duyệt và app đã cài trên máy qua **Native Messaging**. Ext
 - **Popup**: app đã cài (phiên bản, chấm cam khi có bản mới, vài dòng trạng thái), khung từng app (mở trang trong app, việc với trang hiện tại),
   app chưa cài (link trang giới thiệu), hướng dẫn kết nối.
 - **Menu chuột phải** `tKit tinsoftware › <app> › <việc>` dựng từ `tkit.hello` của từng app; kết quả hiện trong cửa sổ nhỏ (tiến độ, bảng, nút).
-- **Tuỳ chọn**: ngôn ngữ (Tự động / Tiếng Việt / English – cả giao diện lẫn chữ app trả về), bật / tắt từng app trong menu, kiểm tra kết nối.
+  Hành động `contexts: ["popup"]` (vd. `tnk.scan`, `tva.queue`, `tfa.downloads`) hiện thành nút trong khung app của popup, chạy không cần giá trị.
+- **Tuỳ chọn**: ngôn ngữ (Tự động / Tiếng Việt / English – cả giao diện lẫn chữ app trả về), bật / tắt từng app trong menu, kiểm tra kết nối,
+  danh sách trang web đã cho phép / từ chối dùng app (Thu hồi).
+- **Cầu nối bản web** (PROTOCOL mục 7): `https://tnetkit.tinsoftware.net` gọi `chrome.runtime.sendMessage(EXT_ID, …)` để nhờ tNetKit trên máy
+  xem mạng của máy, quét LAN (chỉ dải nội bộ, ≤ /22), ping – chỉ 4 lệnh dành cho web; lần đầu mỗi trang extension hỏi **CHO PHÉP / TỪ CHỐI**.
 
 ## Quyền
 
 `nativeMessaging` (nói chuyện với app trên máy) · `contextMenus` · `storage` (cache danh sách app, tuỳ chọn) · `activeTab` (địa chỉ trang hiện tại,
-chỉ khi người dùng bấm). Không `host_permissions`, không `<all_urls>`, không `tabs` / `history` / `webRequest`. Không thu thập, không gửi dữ liệu đi đâu.
+chỉ khi người dùng bấm). `externally_connectable` (không phải quyền, không hiện cảnh báo): chỉ `https://tnetkit.tinsoftware.net/*`
+(bản dev thêm `http://localhost/*`, `http://127.0.0.1/*` để thử; `npm run build -- --store` bỏ). Không `host_permissions`, không `<all_urls>`,
+không `tabs` / `history` / `webRequest`. Không thu thập, không gửi dữ liệu đi đâu.
 
 ## Build
 
@@ -36,7 +42,7 @@ Mã nguồn ở `src/` (TypeScript, không framework, gói bằng esbuild). Bả
 ## Kiểm thử
 
 ```bash
-npm test          # tsc + test src/match.ts (node:test) + build + e2e Playwright (Chromium nạp dist/chrome + host giả)
+npm test          # tsc + test match / menu / webbridge (node:test) + build + e2e Playwright (Chromium nạp dist/chrome + host giả + trang web thử ở localhost)
 SHOTS=/đường/dẫn npm run test:e2e   # lưu ảnh chụp popup / kết quả / tuỳ chọn (sáng + tối) vào thư mục đó (mặc định test/shots)
 HEADED=1 xvfb-run -a npm run test:e2e   # chạy có cửa sổ
 ```

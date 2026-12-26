@@ -1,12 +1,15 @@
 // Nền: khám phá app tKit đã cài, dựng menu chuột phải, xử lý bấm menu.
 // Background: discover installed tKit apps, build the context menu, handle menu clicks.
 import { ext, getSettings } from './ext';
-import { KIT_APPS } from './apps';
-import { discover, getDiscovery, nativeCall, type Context, type Discovery, type Status } from './native';
+import { KIT_APPS, appByKey } from './apps';
+import { discover, getDiscovery, nativeCall, nativeStream, KitError, type Context, type Discovery, type Hello, type Progress, type Status } from './native';
+import { checkWebRequest, originAllowed, type WebError, type WebPerms } from './webbridge';
+import type { Lang } from './ext';
 import { runAction } from './ui';
+import { MENU_CONTEXTS, pickValue } from './menu';
 
 const ROOT_ID = 'tkit';
-const CONTEXTS: Context[] = ['selection', 'link', 'video', 'page'];
+const CONTEXTS: readonly Context[] = MENU_CONTEXTS;
 
 let chain: Promise<unknown> = Promise.resolve();
 
@@ -34,7 +37,8 @@ async function buildMenus(d: Discovery | null): Promise<void> {
     .filter((x) => x.acts.length);
   if (!entries.length) return;
   type Ctxs = [chrome.contextMenus.ContextType, ...chrome.contextMenus.ContextType[]];
-  const all = (ctx: Context[]) => [...new Set(ctx)] as unknown as Ctxs;
+  // chỉ context của menu (bỏ `popup`…) / menu contexts only (drops `popup`…)
+  const all = (ctx: Context[]) => [...new Set(ctx.filter((c) => CONTEXTS.includes(c)))] as unknown as Ctxs;
   const rootCtx = all(entries.flatMap((x) => x.acts.flatMap((y) => y.contexts)));
   const create = (p: chrome.contextMenus.CreateProperties) =>
     new Promise<void>((res) => ext.contextMenus.create(p, () => { void ext.runtime.lastError; res(); }));
@@ -47,7 +51,7 @@ async function buildMenus(d: Discovery | null): Promise<void> {
         id: `act:${a.key}:${act.id}`,
         parentId: appId,
         title: act.contexts.includes('selection') ? `${act.label}: “%s”` : act.label,
-        contexts: all(act.contexts.filter((c) => CONTEXTS.includes(c))),
+        contexts: all(act.contexts),
       });
     }
   }
@@ -82,12 +86,7 @@ ext.contextMenus.onClicked.addListener((info) => {
     const hello = d?.installed[key];
     const action = hello?.actions?.find((x) => x.id === method);
     if (!hello || !action) return;
-    let raw: string | undefined;
-    if (info.selectionText && action.contexts.includes('selection')) raw = info.selectionText;
-    else if (info.linkUrl && action.contexts.includes('link')) raw = info.linkUrl;
-    else if (info.srcUrl && info.mediaType === 'video' && action.contexts.includes('video')) raw = info.srcUrl;
-    else raw = info.pageUrl;
-    return runAction(hello, action, raw);
+    return runAction(hello, action, pickValue(info, action.contexts));
   });
 });
 
@@ -97,9 +96,162 @@ ext.runtime.onMessage.addListener((msg: { type?: string }, _sender, reply) => {
     refresh().then(reply, (e) => reply({ error: String(e) }));
     return true;
   }
+  if (msg?.type === 'web-perm' && _sender.id === ext.runtime.id && _sender.url?.startsWith(ext.runtime.getURL('permission.html'))) {
+    // trang xin phép trả lời / answer from the permission page
+    const m = msg as { origin?: string; allow?: boolean };
+    if (!m.origin) return false;
+    setWebPerm(m.origin, !!m.allow).then(() => {
+      pendingPerm.get(m.origin!)?.resolve(!!m.allow);
+      reply({ ok: true });
+    });
+    return true;
+  }
+  if (msg?.type === 'web-revoke' && _sender.id === ext.runtime.id) {
+    const m = msg as { origin?: string };
+    getWebPerms().then((p) => {
+      if (m.origin) delete p[m.origin];
+      return ext.storage.local.set({ webPerms: p });
+    }).then(() => reply({ ok: true }));
+    return true;
+  }
   if (msg?.type === 'menus') {
     getDiscovery().then(buildMenus).then(() => reply({ ok: true }));
     return true;
   }
   return false;
+});
+
+// ------------------------------------------------------------------ cầu nối bản web / web bridge (PROTOCOL mục 7)
+
+const PERM_W = 460;
+const PERM_H = 560;
+
+interface Pending { promise: Promise<boolean>; resolve: (v: boolean) => void; windowId?: number }
+const pendingPerm = new Map<string, Pending>();   // origin → cửa sổ xin phép đang mở / open permission prompt
+const busyScan = new Set<string>();                 // origin đang quét / origins with a scan running
+
+type WebReply = { ok: true; result: unknown } | { ok: false; error: WebError };
+const fail = (code: string, message = ''): WebReply => ({ ok: false, error: { code, message } });
+
+function webPatterns(): string[] {
+  return (ext.runtime.getManifest() as chrome.runtime.ManifestV3).externally_connectable?.matches ?? [];
+}
+
+function senderOrigin(sender: chrome.runtime.MessageSender): string | undefined {
+  if (sender.id && sender.id !== ext.runtime.id && !sender.url) return undefined; // extension khác / another extension
+  if (sender.origin && sender.origin !== 'null') return sender.origin;
+  try {
+    return sender.url ? new URL(sender.url).origin : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function getWebPerms(): Promise<WebPerms> {
+  return ((await ext.storage.local.get('webPerms')).webPerms as WebPerms) ?? {};
+}
+
+async function setWebPerm(origin: string, allow: boolean): Promise<void> {
+  const p = await getWebPerms();
+  p[origin] = { allow, at: Date.now() };
+  await ext.storage.local.set({ webPerms: p });
+}
+
+/** Mở cửa sổ xin phép (một cửa sổ / origin); đóng cửa sổ không bấm = từ chối lần này (không nhớ). */
+function askPermission(origin: string, lang?: string): Promise<boolean> {
+  const old = pendingPerm.get(origin);
+  if (old) return old.promise;
+  let resolve!: (v: boolean) => void;
+  const promise = new Promise<boolean>((r) => (resolve = r));
+  const entry: Pending = { promise, resolve };
+  pendingPerm.set(origin, entry);
+  void promise.finally(() => pendingPerm.delete(origin));
+  const q = new URLSearchParams({ origin, app: 'tnk' });
+  if (lang) q.set('lang', lang);
+  const url = ext.runtime.getURL(`permission.html?${q.toString()}`);
+  ext.windows
+    .create({ url, type: 'popup', width: PERM_W, height: PERM_H, focused: true })
+    .then((w) => (entry.windowId = w?.id))
+    .catch(() => ext.tabs.create({ url }).catch(() => resolve(false)));
+  return promise;
+}
+
+ext.windows?.onRemoved?.addListener((id) => {
+  for (const p of pendingPerm.values()) if (p.windowId === id) p.resolve(false);
+});
+
+async function webPing(origin: string): Promise<WebReply> {
+  const tnk = appByKey('tnk')!;
+  let hello = (await getDiscovery())?.installed?.tnk;
+  if (!hello) {
+    try {
+      hello = await nativeCall<Hello>(tnk.host, 'tkit.hello', {}, 6000);
+      void refresh(); // app vừa được kết nối → dựng lại menu / app just connected → rebuild menus
+    } catch {
+      hello = undefined;
+    }
+  }
+  const perm = (await getWebPerms())[origin];
+  return {
+    ok: true,
+    result: {
+      ext: 'tkit', version: ext.runtime.getManifest().version, protocol: 1,
+      apps: { tnk: !!hello },
+      tnk: hello ? { version: hello.version, update: hello.update ?? '' } : null,
+      granted: perm ? perm.allow : null,   // null = chưa hỏi / not asked yet
+    },
+  };
+}
+
+/** Xử lý một tin từ trang web (sendMessage hoặc cổng connect – có tiến độ). / Handle one page message. */
+async function handleWeb(msg: any, origin: string | undefined, onProgress?: (p: Progress) => void): Promise<WebReply> {
+  if (!originAllowed(origin, webPatterns())) return fail('forbidden', 'origin');
+  if (msg?.type === 'tkit-ping') return webPing(origin!);
+  const bad = checkWebRequest(msg);
+  if (bad) return { ok: false, error: bad };
+  const lang: Lang | undefined = msg.lang === 'vi' || msg.lang === 'en' ? msg.lang : undefined;
+  const perm = (await getWebPerms())[origin!];
+  if (perm && !perm.allow) return fail('denied', 'Denied in tKit tinsoftware › Options');
+  if (!perm && !(await askPermission(origin!, lang))) return fail('denied', 'Denied by the user');
+  const app = appByKey(msg.app)!;
+  const params = (msg.params ?? {}) as Record<string, unknown>;
+  if (msg.method === 'tnk.scan') {
+    if (busyScan.has(origin!)) return fail('busy', 'A scan is already running');
+    busyScan.add(origin!);
+  }
+  try {
+    let result: unknown;
+    if (msg.method === 'tkit.hello') {
+      // chỉ trả trường công khai (không "exe" – đường dẫn có tên người dùng) / public fields only (no "exe" path)
+      const hi = await nativeCall<Hello>(app.host, 'tkit.hello', {}, 8000, lang);
+      result = { app: hi.app, key: hi.key, version: hi.version, protocol: hi.protocol, pro: !!hi.pro, update: hi.update ?? '', page: hi.page ?? '' };
+    } else {
+      result = await nativeStream(app.host, msg.method, params, onProgress ?? (() => undefined), lang);
+    }
+    return { ok: true, result };
+  } catch (e) {
+    const ke = e instanceof KitError ? e : new KitError('internal', String(e));
+    return fail(ke.code, ke.message);
+  } finally {
+    if (msg.method === 'tnk.scan') busyScan.delete(origin!);
+  }
+}
+
+ext.runtime.onMessageExternal?.addListener((msg, sender, reply) => {
+  handleWeb(msg, senderOrigin(sender)).then(reply, (e) => reply(fail('internal', String(e))));
+  return true;
+});
+
+// Cổng connect: trang nhận {progress} rồi {ok, result|error}. / Port: page gets {progress} then the reply.
+ext.runtime.onConnectExternal?.addListener((port) => {
+  const origin = port.sender ? senderOrigin(port.sender) : undefined;
+  let gone = false;
+  port.onDisconnect.addListener(() => (gone = true));
+  port.onMessage.addListener((msg) => {
+    void handleWeb(msg, origin, (p) => { if (!gone) port.postMessage({ progress: p }); }).then((r) => {
+      if (gone) return;
+      port.postMessage(r);
+      port.disconnect();
+    });
+  });
 });

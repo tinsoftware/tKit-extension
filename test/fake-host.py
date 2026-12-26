@@ -37,6 +37,8 @@ def hello(lang):
             {"id": "tnk.vendor", "label": L(lang, "Tra nhà sản xuất (MAC)", "MAC vendor lookup"), "icon": "fingerprint", "contexts": ["selection"], "match": "mac", "kind": "read"},
             {"id": "tnk.whois", "label": "WHOIS", "icon": "globe", "contexts": ["selection", "link", "page"], "match": "ipOrHost", "kind": "read"},
             {"id": "tnk.dns", "label": L(lang, "Tra DNS", "DNS lookup"), "icon": "network", "contexts": ["selection", "page"], "match": "host", "kind": "read"},
+            {"id": "tnk.local", "label": L(lang, "Mạng của máy này", "This computer's network"), "icon": "network", "contexts": ["popup"], "match": "any", "kind": "read"},
+            {"id": "tnk.scan", "label": L(lang, "Quét mạng của máy này", "Scan this computer's network"), "icon": "radar", "contexts": ["popup"], "match": "any", "kind": "action"},
         ],
     }
 
@@ -96,7 +98,58 @@ def handle(msg):
     if method in ("tnk.whois", "tnk.dns"):
         return send({"id": mid, "result": {"title": f"{method[4:].upper()} {value}", "summary": L(lang, "Dữ liệu mẫu", "Sample data"),
                                            "level": "info", "text": f"; {value}\nA     104.21.0.1\nAAAA  2606:4700::1\nMX    10 mail.{value}"}})
+    if method == "tnk.local":
+        return send({"id": mid, "result": local(lang)})
+    if method == "tnk.scan":
+        return scan(mid, value or "192.168.1.0/24", lang)
     return send({"id": mid, "error": {"code": "unknown_method", "message": method}})
+
+
+DEVICES = [
+    ("192.168.1.1", "router", "4C:5E:0C:11:22:33", "Routerboard.com", "router", [53, 80, 443]),
+    ("192.168.1.10", "PC-KETOAN", "00:1A:2B:3C:4D:5E", "Dell Inc.", "pc", [135, 445]),
+    ("192.168.1.20", "NAS-01", "00:11:32:AA:BB:CC", "Synology", "nas", [80, 443, 5000]),
+    ("192.168.1.64", "", "BC:AD:28:11:22:31", "Hikvision", "camera", [80, 554]),
+]
+KINDS = {"router": ("Router / cổng mạng", "Router / gateway"), "pc": ("Máy tính", "Computer"),
+         "nas": ("NAS", "NAS"), "camera": ("Camera / đầu ghi", "Camera / NVR")}
+
+
+def local(lang):
+    return {
+        "title": L(lang, "Mạng của máy này", "This computer's network"), "summary": "192.168.1.0/24", "level": "info",
+        "rows": [["eth0", "192.168.1.50/24 · gateway 192.168.1.1"]],
+        "nets": ["192.168.1.0/24"],
+        "ifaces": [{"name": "eth0", "desc": "", "ip": "192.168.1.50", "prefix": 24, "mask": "255.255.255.0",
+                    "gateway": "192.168.1.1", "mac": "00:15:5D:01:02:03", "net": "192.168.1.0/24"}],
+    }
+
+
+def private(ip):
+    a, b = [int(x) for x in ip.split(".")[:2]]
+    return a == 10 or a == 127 or (a == 172 and 16 <= b <= 31) or (a == 192 and b == 168) or (a == 169 and b == 254) or (a == 100 and 64 <= b <= 127)
+
+
+def scan(mid, rng, lang):
+    base = rng.split("/")[0].split("-")[0]
+    if not private(base):
+        return send({"id": mid, "error": {"code": "scope", "message": L(lang, f"{base} không thuộc mạng nội bộ – bản web chỉ quét dải riêng.", f"{base} is not a private address – the web bridge only scans private ranges.")}})
+    total = 254
+    for done in (64, 128, 192, 254):
+        time.sleep(0.15)
+        send({"id": mid, "progress": {"done": done, "total": total, "text": L(lang, f"Đang quét {rng}…", f"Scanning {rng}…")}})
+    k = 0 if lang == "vi" else 1
+    devs = [{"ip": ip, "name": n, "mac": m, "vendor": v, "kind": KINDS[kd][k], "kindId": kd, "ports": ps,
+             "self": False, "gateway": ip.endswith(".1")} for ip, n, m, v, kd, ps in DEVICES]
+    return send({"id": mid, "result": {
+        "title": L(lang, f"Quét mạng {rng}", f"Network scan {rng}"),
+        "summary": L(lang, f"{len(devs)} thiết bị đang bật / {total} địa chỉ · 1 s", f"{len(devs)} devices up / {total} addresses · 1 s"),
+        "level": "ok", "range": rng, "total": total,
+        "table": {"cols": L(lang, ["IP", "Tên", "MAC", "Nhà sản xuất", "Loại", "Cổng mở"], ["IP", "Name", "MAC", "Vendor", "Type", "Open ports"]),
+                  "rows": [[d["ip"], d["name"], d["mac"], d["vendor"], d["kind"], ", ".join(map(str, d["ports"]))] for d in devs]},
+        "devices": devs,
+        "buttons": [{"label": L(lang, "Mở trong tNetKit", "Open in tNetKit"), "method": "tkit.open", "params": {"page": "scan"}}],
+    }})
 
 
 def main():
