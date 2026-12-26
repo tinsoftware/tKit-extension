@@ -92,6 +92,13 @@ ext.contextMenus.onClicked.addListener((info) => {
 
 // Tin từ popup / trang tuỳ chọn. / Messages from the popup / options page.
 ext.runtime.onMessage.addListener((msg: { type?: string }, _sender, reply) => {
+  if (msg?.type === 'tkit-web') {
+    // Firefox: trang web → fxbridge.js → đây (cùng luật như onMessageExternal) / Firefox web bridge
+    const origin = fromBridgeScript(_sender);
+    if (!origin) return false;
+    handleWeb((msg as { msg?: unknown }).msg, origin).then(reply, (e) => reply(fail('internal', String(e))));
+    return true;
+  }
   if (msg?.type === 'refresh') {
     refresh().then(reply, (e) => reply({ error: String(e) }));
     return true;
@@ -134,7 +141,20 @@ type WebReply = { ok: true; result: unknown } | { ok: false; error: WebError };
 const fail = (code: string, message = ''): WebReply => ({ ok: false, error: { code, message } });
 
 function webPatterns(): string[] {
-  return (ext.runtime.getManifest() as chrome.runtime.ManifestV3).externally_connectable?.matches ?? [];
+  const m = ext.runtime.getManifest() as chrome.runtime.ManifestV3;
+  // Chromium: externally_connectable · Firefox: content_scripts của cầu nối (fxbridge.js) – cùng danh sách trang
+  // Chromium: externally_connectable · Firefox: the bridge content script's matches – same page list
+  return m.externally_connectable?.matches ?? m.content_scripts?.find((c) => c.js?.includes('fxbridge.js'))?.matches ?? [];
+}
+
+/** Tin từ content script cầu nối (Firefox) – chỉ chấp nhận từ chính extension, trong một tab. / Bridge content script message (Firefox). */
+function fromBridgeScript(sender: chrome.runtime.MessageSender): string | undefined {
+  if (sender.id !== ext.runtime.id || !sender.tab || !sender.url) return undefined;
+  try {
+    return new URL(sender.url).origin;
+  } catch {
+    return undefined;
+  }
 }
 
 function senderOrigin(sender: chrome.runtime.MessageSender): string | undefined {
@@ -245,6 +265,21 @@ ext.runtime.onMessageExternal?.addListener((msg, sender, reply) => {
 // Cổng connect: trang nhận {progress} rồi {ok, result|error}. / Port: page gets {progress} then the reply.
 ext.runtime.onConnectExternal?.addListener((port) => {
   const origin = port.sender ? senderOrigin(port.sender) : undefined;
+  let gone = false;
+  port.onDisconnect.addListener(() => (gone = true));
+  port.onMessage.addListener((msg) => {
+    void handleWeb(msg, origin, (p) => { if (!gone) port.postMessage({ progress: p }); }).then((r) => {
+      if (gone) return;
+      port.postMessage(r);
+      port.disconnect();
+    });
+  });
+});
+
+// Firefox: cổng có tiến độ từ fxbridge.js / Firefox: progress port from the bridge content script
+ext.runtime.onConnect?.addListener((port) => {
+  if (port.name !== 'tkit-web') return;
+  const origin = port.sender ? fromBridgeScript(port.sender) : undefined;
   let gone = false;
   port.onDisconnect.addListener(() => (gone = true));
   port.onMessage.addListener((msg) => {

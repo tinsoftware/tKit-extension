@@ -14,7 +14,7 @@ const mk = (key: string, name: string, logo?: string): KitApp => ({
   name,
   host: `net.tinsoftware.${key}`,
   page: `https://tinsoftware.net/app/${name.toLowerCase()}`,
-  // tDesKit / tCamKit chưa có logo riêng → dùng logo tKit chung / no own logo yet → generic tKit logo
+  // app chưa có logo riêng → dùng logo tKit chung / apps without their own logo → generic tKit logo
   logo: logo ? `icons/apps/${logo}.svg` : 'icons/tkit.svg',
 });
 
@@ -24,8 +24,8 @@ export const KIT_APPS: KitApp[] = [
   mk('tva', 'tVideoAuto', 'tvideoauto'),
   mk('tck', 'tCleanKit', 'tcleankit'),
   mk('tmk', 'tMediaKit', 'tmediakit'),
-  mk('tdk', 'tDesKit'),
-  mk('tcc', 'tCamKit'),
+  mk('tdk', 'tDesKit', 'tdeskit'),
+  mk('tcc', 'tCamKit', 'tcamkit'),
 ];
 
 export function appByKey(key: string): KitApp | undefined {
