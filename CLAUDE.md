@@ -9,7 +9,8 @@ Extension trình duyệt **tKit tinsoftware** (Manifest V3) – cầu nối Nati
 - **PROTOCOL.md là hợp đồng** giữa extension và app. Đổi giao thức → sửa PROTOCOL.md **và** `src/tkit_browser.pas` bên tinsoftware/tFolderAudit
   (bản gốc, chép y nguyên sang mọi app) cùng lúc; cập nhật `test/fake-host.py` cho khớp.
 - **Quyền**: chỉ `nativeMessaging`, `contextMenus`, `storage`, `activeTab` + `externally_connectable` cho cầu nối bản web (đã bàn – chỉ
-  `https://tnetkit.tinsoftware.net/*`, bản dev thêm localhost / 127.0.0.1 trong `scripts/build.mjs`). Không thêm quyền / origin mới (kể cả `tabs`,
+  `https://tnetkit.tinsoftware.net/*`, bản dev thêm localhost / 127.0.0.1 trong `scripts/build.mjs`); bản Firefox thay bằng content script
+  `fxbridge.js` trên **đúng** các trang đó (Firefox chưa có `externally_connectable` – đã báo người dùng). Không thêm quyền / origin mới (kể cả `tabs`,
   `notifications`, host permissions) khi chưa bàn với người dùng.
 - **Cầu nối bản web** (`src/webbridge.ts` + phần cuối `src/background.ts`, `permission.html`): chỉ lệnh trong `WEB_METHODS`
   (`tkit.hello`, `tnk.local`, `tnk.scan`, `tnk.ping`) – thêm lệnh cho web phải bàn trước và ghi PROTOCOL mục 7; lần đầu mỗi origin luôn hỏi phép.

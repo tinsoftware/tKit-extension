@@ -112,12 +112,36 @@ Lỗi: `scope` (ngoài dải nội bộ) · `bad_params` (dải sai / quá /22) 
 ```
 `kindId`: `unknown` · `router` · `pc` · `server` · `printer` · `camera` · `nas` · `phone` · `iot` · `network` · `vm`.
 
+## 6b. Lệnh riêng – đợt 3
+
+Mọi lệnh chỉ **mở app giao diện** (`KitNativeLaunch`) hoặc **đọc** – không xoá / sửa tệp, không tự kết nối, không trả mật khẩu / mã truy cập.
+
+| Lệnh | `params` | kind | contexts · match | Làm gì |
+|---|---|---|---|---|
+| `tck.clean` | – | action | `popup` | mở tCleanKit `--page clean` |
+| `tck.browsers` | – | action | `popup` | mở `--page browser` (Dọn lọc nhóm rác trình duyệt) |
+| `tck.scan` | – | read | `popup` | quét chỉ đọc quy tắc đang chọn (bỏ Docker / lệnh hệ thống), tối đa 10 s (`partial: true` nếu dừng sớm) → `table` + `bytes` |
+| `tmk.open` | `value` (đường dẫn / `file:///`), `mode?` (`tvid`·`tkar`·`taud`·`tpix`) | action | `selection` · `link` · `page` · `path` | mở tệp media trong tMediaKit; không có tệp → `not_found`, loại lạ → `bad_params` |
+| `tmk.home` | – | action | `popup` | mở Trang chính tMediaKit |
+| `tdk.connect` | `value` (IPv4[:cổng] / ID 9 số / tên máy) | action | `selection` · `any` | mở `tDesKit --mode tremote --connect <x>` – **chỉ điền sẵn**, người dùng tự bấm Kết nối, máy kia vẫn hỏi |
+| `tdk.tremote` · `tdk.trecord` · `tdk.tshare` | – | action | `popup` | mở chế độ tương ứng |
+| `tdk.discover` | – | read | `popup` | máy tDesKit trong LAN (~1,5 s): `table` tên · IP · ID + nút `tdk.connect` |
+| `tcc.open` | `value` (IP / tên máy / URL camera – chỉ lấy host, bỏ tài khoản) | action | `selection` · `page` · `ipOrHost` | mở `tCamKit --camera <host>`: chọn thiết bị đã có, chưa có thì hộp Thêm camera điền sẵn (không lưu tài khoản) |
+| `tcc.live` · `tcc.find` · `tcc.rec` · `tcc.health` | – | action | `popup` | mở `--page live` / `scan` / `rec` / `health` |
+| `tcc.status` | – | read | – | như `tkit.status`: số thiết bị / kênh đã thêm |
+
+`pages` (`tkit.open`): tCleanKit `clean, details, storage, ai, apps, software, history, settings, browser`; tMediaKit `tvid, tkar, taud, tpix`;
+tDesKit `tremote, trecord, tshare, ttvkit`; tCamKit `live, scan, rec, tool, health, overview, events`.
+
 ## 7. Cầu nối bản web
 
 Trang web của tinsoftware gọi app trên máy **qua extension** (không mở cổng mạng trên máy):
 
 - `externally_connectable.matches`: `https://tnetkit.tinsoftware.net/*`; bản build dev thêm `http://localhost/*` và `http://127.0.0.1/*`
-  (mọi cổng) để thử; bản `--store` chỉ có tên miền thật. Firefox chưa hỗ trợ `externally_connectable` → chỉ Chromium (Chrome / Edge / Brave / Cốc Cốc).
+  (mọi cổng) để thử; bản `--store` chỉ có tên miền thật. Firefox chưa hỗ trợ `externally_connectable` → bản Firefox dùng **content script `fxbridge.js`** chỉ chạy trên đúng các trang đó
+  (cùng danh sách): trang gửi `window.postMessage({type:"tkit-req", id, msg, stream?}, origin)` (`msg` như `sendMessage` ở trên; `stream: true` = có
+  tiến độ) và nhận `{type:"tkit-res", id, progress}` 0..n lần rồi `{type:"tkit-res", id, reply}`. Cùng luật xin phép, cùng `WEB_METHODS`.
+  Trang nên thử `sendMessage(EXT_ID)` trước, không có thì thử đường `postMessage` (VD `web/public/lan.js` của tNetKit).
 - Trang gửi: `chrome.runtime.sendMessage(EXT_ID, msg)` → nhận `{ "ok": true, "result": … }` hoặc `{ "ok": false, "error": { "code", "message" } }`.
   Lệnh lâu (`tnk.scan`) có thể dùng cổng: `port = chrome.runtime.connect(EXT_ID); port.postMessage(msg)` → `{ "progress": {done,total,text} }` 0..n lần
   rồi đúng một tin `{ ok, result | error }`, extension đóng cổng.

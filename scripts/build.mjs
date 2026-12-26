@@ -12,7 +12,7 @@ const DIST = path.join(ROOT, 'dist');
 const watch = process.argv.includes('--watch');
 // --store: bản nộp cửa hàng, bỏ trường key (cửa hàng tự cấp ID) / store build without the dev key
 const store = process.argv.includes('--store');
-const ENTRIES = ['background', 'popup', 'result', 'options', 'permission'];
+const ENTRIES = ['background', 'popup', 'result', 'options', 'permission', 'fxbridge'];
 const STATIC = ['popup.html', 'result.html', 'options.html', 'permission.html', 'common.css', 'popup.css', 'result.css', 'options.css', 'permission.css', '_locales', 'fonts', 'icons'];
 // Khoá công khai cố định ID bản dev (nijjajgpikhdjfnophlofihfamkgcmfd) – chỉ Chrome. / Pins the dev ID – Chrome only.
 const DEV_KEY = (await readFile(path.join(ROOT, 'scripts', 'dev-key.b64'), 'utf8')).trim();
@@ -38,7 +38,9 @@ function firefoxManifest() {
   // Firefox MV3: trang nền (event page) thay service worker. / Firefox MV3: event page instead of a service worker.
   m.background = { scripts: ['background.js'] };
   m.browser_specific_settings = { gecko: { id: GECKO_ID, strict_min_version: '115.0' } };
-  // Firefox chưa hỗ trợ externally_connectable → cầu nối bản web chỉ có trên Chromium. / Not supported by Firefox yet.
+  // Firefox chưa hỗ trợ externally_connectable → cầu nối bản web qua content script fxbridge.js, CHỈ trên đúng các trang của
+  // cầu nối (cùng danh sách với Chromium). / No externally_connectable in Firefox → bridge content script on the same pages only.
+  m.content_scripts = [{ matches: store ? [...WEB_ORIGINS] : [...WEB_ORIGINS, ...DEV_WEB_ORIGINS], js: ['fxbridge.js'], run_at: 'document_start' }];
   return m;
 }
 
