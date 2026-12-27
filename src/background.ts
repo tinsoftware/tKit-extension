@@ -47,12 +47,13 @@ async function buildMenus(d: Discovery | null): Promise<void> {
     const appId = `app:${a.key}`;
     await create({ id: appId, parentId: ROOT_ID, title: a.name, contexts: all(acts.flatMap((y) => y.contexts)) });
     for (const act of acts) {
-      await create({
-        id: `act:${a.key}:${act.id}`,
-        parentId: appId,
-        title: act.contexts.includes('selection') ? `${act.label}: “%s”` : act.label,
-        contexts: all(act.contexts),
-      });
+      const sel = act.contexts.includes('selection');
+      const others = act.contexts.filter((c) => c !== 'selection' && CONTEXTS.includes(c));
+      // có bôi đen: tên kèm “%s”; chỗ khác (trang / link / video): tên trơn – tránh “” rỗng khi không chọn gì
+      // with a selection: label + “%s”; elsewhere (page / link / video): plain label – no empty “” when nothing is selected
+      if (sel) await create({ id: `act:${a.key}:${act.id}`, parentId: appId, title: `${act.label}: “%s”`, contexts: ['selection'] });
+      if (others.length)
+        await create({ id: `act:${a.key}:${act.id}${sel ? '#o' : ''}`, parentId: appId, title: act.label, contexts: all(others) });
     }
   }
 }
@@ -80,7 +81,7 @@ ext.contextMenus.onClicked.addListener((info) => {
   const id = String(info.menuItemId);
   if (!id.startsWith('act:')) return;
   const [, key, ...rest] = id.split(':');
-  const method = rest.join(':');
+  const method = rest.join(':').replace(/#o$/, '');   // '#o' = mục không bôi đen / the no-selection twin
   // Đọc cache, KHÔNG gọi lại hello trước khi mở cửa sổ (giữ thao tác người dùng). / Use the cache only.
   void getDiscovery().then((d) => {
     const hello = d?.installed[key];

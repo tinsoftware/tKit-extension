@@ -109,6 +109,9 @@ await step('menu chuột phải đã dựng / context menu built', async () => {
   await sw.evaluate(() => chrome.contextMenus.update('act:tnk:tnk.ping', {}));
   await sw.evaluate(() => chrome.contextMenus.update('tkit', {}));
   const missing = await sw.evaluate(() => chrome.contextMenus.update('act:tva:tva.download', {}).then(() => false, () => true));
+  // lệnh vừa nhận chữ bôi đen vừa nhận trang → hai mục: có %s (bôi đen) và tên trơn (trang) / selection + page → two items
+  await sw.evaluate(() => chrome.contextMenus.update('act:tnk:tnk.whois', {}));
+  await sw.evaluate(() => chrome.contextMenus.update('act:tnk:tnk.whois#o', {}));
   assert.ok(missing);
 });
 
