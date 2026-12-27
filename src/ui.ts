@@ -62,11 +62,11 @@ export async function openResult(req: ResultRequest): Promise<void> {
 }
 
 /** Kiểm tra giá trị theo `match` rồi mở trang kết quả. / Validate against `match` then open the result page. */
-export async function runAction(hello: Hello, action: KitAction, raw: string | undefined): Promise<void> {
+export async function runAction(hello: Hello, action: KitAction, raw: string | undefined, extra: Record<string, unknown> = {}): Promise<void> {
   const m = matchValue(action.match ?? 'any', raw);
   const base: ResultRequest = { app: hello.key, method: action.id, params: {}, label: action.label };
   if (!m.ok) return openResult({ ...base, bad: (raw ?? '').trim().slice(0, 300), match: action.match });
-  return openResult({ ...base, params: { value: m.value } });
+  return openResult({ ...base, params: { ...extra, value: m.value } });
 }
 
 /** Hành động context "popup": không cần giá trị, params rỗng. / A "popup" action: no value, empty params. */

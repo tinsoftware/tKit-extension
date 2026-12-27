@@ -7,6 +7,7 @@ import { checkWebRequest, originAllowed, type WebError, type WebPerms } from './
 import type { Lang } from './ext';
 import { runAction } from './ui';
 import { MENU_CONTEXTS, pickValue } from './menu';
+import { isTikTokUrl, isTikTokVideoUrl, pageMedia, type PageMedia } from './grab';
 
 const ROOT_ID = 'tkit';
 const CONTEXTS: readonly Context[] = MENU_CONTEXTS;
@@ -77,7 +78,24 @@ async function updateBadge(d: Discovery): Promise<void> {
 ext.runtime.onInstalled.addListener(() => void refresh());
 ext.runtime.onStartup.addListener(() => void refresh());
 
-ext.contextMenus.onClicked.addListener((info) => {
+/**
+ * tva.download trên trang TikTok: đọc link file video trình phát đang dùng (chỉ tab này, ngay lúc bấm – activeTab + scripting).
+ * Trả { value: link bài, media, ua } – không đọc được (blob: / chưa phát / bị chặn) thì {}: app tải bằng link bài như cũ.
+ * tva.download on TikTok: read the player's video file URL (this tab, at click time). Falls back to {} on any failure.
+ */
+async function tikTokMedia(tabId: number | undefined, url: string | undefined): Promise<{ page?: string; media?: string; ua?: string }> {
+  if (tabId === undefined || !isTikTokUrl(url) || !ext.scripting?.executeScript) return {};
+  try {
+    const [r] = await ext.scripting.executeScript({ target: { tabId }, func: pageMedia });
+    const m = r?.result as PageMedia | undefined;
+    if (!m) return {};
+    return { page: isTikTokVideoUrl(m.page) ? m.page : undefined, media: m.media || undefined, ua: m.ua ? m.ua.slice(0, 400) : undefined };
+  } catch {
+    return {};
+  }
+}
+
+ext.contextMenus.onClicked.addListener((info, tab) => {
   const id = String(info.menuItemId);
   if (!id.startsWith('act:')) return;
   const [, key, ...rest] = id.split(':');
@@ -87,7 +105,19 @@ ext.contextMenus.onClicked.addListener((info) => {
     const hello = d?.installed[key];
     const action = hello?.actions?.find((x) => x.id === method);
     if (!hello || !action) return;
-    return runAction(hello, action, pickValue(info, action.contexts));
+    let value = pickValue(info, action.contexts);
+    if (key !== 'tva' || method !== 'tva.download' || !isTikTokUrl(info.pageUrl ?? tab?.url)) return runAction(hello, action, value);
+    return tikTokMedia(tab?.id, info.pageUrl ?? tab?.url).then((g) => {
+      // bấm chuột phải lên video TikTok: srcUrl là file CDN → gửi link bài (yt-dlp hiểu), file CDN đi kèm ở `media`
+      // right-click on a TikTok video: srcUrl is the CDN file → send the post link, the CDN file goes in `media`
+      if (g.page && (!value || !isTikTokVideoUrl(value))) value = g.page;
+      const extra: Record<string, unknown> = {};
+      if (g.media && g.media !== value) {
+        extra.media = g.media;
+        if (g.ua) extra.ua = g.ua;
+      }
+      return runAction(hello, action, value, extra);
+    });
   });
 });
 

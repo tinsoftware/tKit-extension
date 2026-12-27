@@ -85,7 +85,7 @@ Mã lỗi: `unknown_method` · `bad_params` · `scope` (ngoài phạm vi đượ
 
 | Lệnh | params | kind | contexts · match | Ghi chú |
 |---|---|---|---|---|
-| `tva.download` | `value` (URL), `rule?` (id quy tắc tải) | action | `link` · `video` · `page` · `url` | giao link cho tVideoAuto: đang chạy thì thêm vào hàng đợi, chưa chạy thì mở app |
+| `tva.download` | `value` (URL), `rule?` (id quy tắc tải), `media?`, `ua?` | action | `link` · `video` · `page` · `url` | giao link cho tVideoAuto: đang chạy thì thêm vào hàng đợi, chưa chạy thì mở app. Trên trang TikTok extension đọc (chỉ tab vừa bấm, `activeTab` + `scripting`, `src/grab.ts`) link file video **trình phát của trang đang dùng** → `media` (https) + `ua` (UA trình duyệt); `value` = link bài `/@tên/video/<số>` của video đang phát. App dùng `media` chỉ khi công cụ tải không lấy được video (TikTok Shop – chỉ có nhạc nền), chỉ máy chủ video của TikTok, kèm cookie trình duyệt đã chọn trong app |
 | `tva.queue` | – | read | `popup` | đang tải gì: `table` (tên · tiến độ · tốc độ · trạng thái) hoặc `rows` |
 | `tfa.open` | `value` (đường dẫn), `page?` (mặc định `tree`) | action | `selection` · `link` · `page` · `path` | mở tFolderAudit quét thư mục đó; không đọc tệp từ trình duyệt |
 | `tfa.downloads` | – | action | `popup` | quét thư mục Tải về của người dùng (`--page tree`) |

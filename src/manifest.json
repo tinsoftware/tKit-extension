@@ -7,7 +7,7 @@
   "default_locale": "en",
   "homepage_url": "https://tinsoftware.net/tkit",
   "minimum_chrome_version": "116",
-  "permissions": ["nativeMessaging", "contextMenus", "storage", "activeTab"],
+  "permissions": ["nativeMessaging", "contextMenus", "storage", "activeTab", "scripting"],
   "background": { "service_worker": "background.js" },
   "action": {
     "default_title": "__MSG_actionTitle__",

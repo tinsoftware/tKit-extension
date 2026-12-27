@@ -8,7 +8,8 @@ Extension trình duyệt **tKit tinsoftware** (Manifest V3) – cầu nối Nati
   nút chính VIẾT HOA; sáng / tối theo `prefers-color-scheme`.
 - **PROTOCOL.md là hợp đồng** giữa extension và app. Đổi giao thức → sửa PROTOCOL.md **và** `src/tkit_browser.pas` bên tinsoftware/tFolderAudit
   (bản gốc, chép y nguyên sang mọi app) cùng lúc; cập nhật `test/fake-host.py` cho khớp.
-- **Quyền**: chỉ `nativeMessaging`, `contextMenus`, `storage`, `activeTab` + `externally_connectable` cho cầu nối bản web (đã bàn – chỉ
+- **Quyền**: chỉ `nativeMessaging`, `contextMenus`, `storage`, `activeTab`, `scripting` (đã bàn 12/2026 – chỉ dùng trong `tva.download` trên trang
+  TikTok, tab vừa bấm: `src/grab.ts` đọc link file video trình phát đang dùng, không đọc cookie) + `externally_connectable` cho cầu nối bản web (đã bàn – chỉ
   `https://tnetkit.tinsoftware.net/*`, bản dev thêm localhost / 127.0.0.1 trong `scripts/build.mjs`); bản Firefox thay bằng content script
   `fxbridge.js` trên **đúng** các trang đó (Firefox chưa có `externally_connectable` – đã báo người dùng). Không thêm quyền / origin mới (kể cả `tabs`,
   `notifications`, host permissions) khi chưa bàn với người dùng.
