@@ -168,7 +168,9 @@ async function init() {
   disc = await getDiscovery();
   if (disc) render(disc);
   // chưa có cache hoặc cache hỏi bằng ngôn ngữ khác → hỏi lại / no cache or other language → re-discover
-  if (!disc || (disc.lang && disc.lang !== (await getLang()))) await doRefresh();
+  // cache cũ hơn 1 phút → hỏi lại ở nền (app vừa nối / vừa gỡ thì popup và menu chuột phải cập nhật theo)
+  // cache older than a minute → re-discover (newly connected / removed apps update the popup and the context menu)
+  if (!disc || (disc.lang && disc.lang !== (await getLang())) || Date.now() - (disc.at ?? 0) > 60_000) await doRefresh();
   // ?app=tnk mở thẳng khung app (dùng cho kiểm thử / ảnh chụp). / Deep link for tests & screenshots.
   const k = new URLSearchParams(location.search).get('app');
   const a = k ? appByKey(k) : undefined;

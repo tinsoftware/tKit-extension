@@ -33,6 +33,10 @@ function appRow(a: KitApp, enabled: boolean): HTMLElement {
     state.innerHTML = `${icon('loader-circle', 'sm spin')}<span>${t('checking')}</span>`;
     try {
       const hi = await nativeCall<Hello>(a.host, 'tkit.hello', {}, 8000);
+      // app vừa nối mà danh sách đã lưu chưa có → làm mới để dựng menu chuột phải
+      // app connected but missing from the cached list → refresh so the context menu is rebuilt
+      const cached = ((await ext.storage.local.get('discovery')).discovery as { installed?: Record<string, unknown> } | undefined)?.installed;
+      if (!cached?.[a.key]) void ext.runtime.sendMessage({ type: 'refresh' }).catch(() => undefined);
       state.className = 'state lv-ok';
       state.replaceChildren(h('span', { html: icon('circle-check', 'sm') }),
         h('span', {}, t('connected', hi.version ?? '?') + (hi.update ? ` · ${t('updateAvailable', hi.update)}` : '')));
