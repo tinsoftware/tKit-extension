@@ -267,6 +267,33 @@ await step('options: kiểm tra kết nối từng app', async () => {
   await p.close();
 });
 
+await step('cài extension trước, nối app sau: Test ở Tuỳ chọn dựng lại menu chuột phải', async () => {
+  // giả lập lúc cài chưa có app: danh sách rỗng, menu rỗng / simulate install before the app was connected
+  await new Promise((r) => setTimeout(r, 2500)); // chờ lượt làm mới còn dở của bước trước / let pending refreshes finish
+  await sw.evaluate(() => chrome.storage.local.set({ discovery: { installed: {}, errors: {}, at: Date.now() } }).then(() => chrome.contextMenus.removeAll()));
+  const none = await sw.evaluate(() => chrome.contextMenus.update('act:tnk:tnk.ping', {}).then(() => false, () => true));
+  assert.ok(none, 'menu phải đang rỗng');
+  const p = await openPage(`${base}/options.html`, 900, 900, 'light');
+  await p.locator('#testAll').click();
+  await p.locator('.app[data-key="tnk"] .state.lv-ok').waitFor({ timeout: 10000 });
+  let back = false;
+  for (let i = 0; i < 40 && !back; i++) {
+    await p.waitForTimeout(250);
+    back = await sw.evaluate(() => chrome.contextMenus.update('act:tnk:tnk.ping', {}).then(() => true, () => false));
+  }
+  assert.ok(back, 'menu chuột phải phải có tNetKit sau khi Test');
+  await p.close();
+});
+
+await step('popup: danh sách lưu cũ hơn 1 phút → tự hỏi lại khi mở', async () => {
+  await sw.evaluate(() => chrome.storage.local.get('discovery').then((r) => chrome.storage.local.set({ discovery: { ...r.discovery, at: Date.now() - 120000 } })));
+  const p = await openPage(`${base}/popup.html`, 360, 520, 'light');
+  await p.waitForFunction(() => !document.querySelector('#refresh').disabled);
+  const at = (await sw.evaluate(() => chrome.storage.local.get('discovery'))).discovery.at;
+  assert.ok(Date.now() - at < 60000, 'phải hỏi lại');
+  await p.close();
+});
+
 // ------------------------------------------------------------ cầu nối bản web / web bridge (PROTOCOL mục 7)
 const server = http.createServer((req, res) => {
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
