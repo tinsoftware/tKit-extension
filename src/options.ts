@@ -43,7 +43,8 @@ function appRow(a: KitApp, enabled: boolean): HTMLElement {
     } catch (e) {
       const ke = e as KitError;
       state.className = 'state lv-err';
-      const detail = ke.code === 'native' ? (isNotConnected(ke) ? t('notConnectedHint') : `${t('notConnectedHint')} – ${ke.message}`) : `${ke.message} (${ke.code})`;
+      const detail = ke.code === 'native' ? (isNotConnected(ke) ? t('notConnectedHint') : `${t('notConnectedHint')} – ${ke.message}`)
+        : ke.code === 'timeout' ? t('err_timeout') : `${ke.message} (${ke.code})`;
       state.replaceChildren(h('span', { html: icon('circle-x', 'sm') }), h('span', {}, detail));
     }
   };

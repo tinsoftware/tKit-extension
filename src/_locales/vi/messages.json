@@ -119,6 +119,9 @@
   "err_internal": {
     "message": "Lỗi bên trong app."
   },
+  "err_timeout": {
+    "message": "App không trả lời kịp (có thể đang treo hoặc bận) – thử lại, hoặc mở app xem có hộp thoại nào đang chờ không."
+  },
   "badValueTitle": {
     "message": "Giá trị không phù hợp"
   },

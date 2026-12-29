@@ -119,6 +119,9 @@
   "err_internal": {
     "message": "Internal error in the app."
   },
+  "err_timeout": {
+    "message": "The app did not answer in time (it may be busy or not responding) – try again, or open the app to check for a waiting dialog."
+  },
   "badValueTitle": {
     "message": "Value not suitable"
   },

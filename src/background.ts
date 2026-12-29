@@ -153,7 +153,11 @@ ext.runtime.onMessage.addListener((msg: { type?: string }, _sender, reply) => {
     return true;
   }
   if (msg?.type === 'menus') {
-    getDiscovery().then(buildMenus).then(() => reply({ ok: true }));
+    // xếp hàng sau refresh() đang chạy: hai lần dựng menu chồng nhau (removeAll giữa chừng) để lại menu thiếu / trùng id
+    // queued behind a running refresh(): two overlapping rebuilds (removeAll midway) leave a partial menu
+    const run = chain.then(() => getDiscovery().then(buildMenus));
+    chain = run.catch(() => undefined);
+    run.then(() => reply({ ok: true }), (e) => reply({ error: String(e) }));
     return true;
   }
   return false;

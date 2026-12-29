@@ -94,6 +94,7 @@ function actionButton(b: ResultButton, primary = false) {
 
 function errMessage(e: KitError): string {
   if (e.code === 'native') return `${t('notConnectedHint')} (${e.message})`;
+  if (e.code === 'timeout') return t('err_timeout');
   return e.message ? `${e.message} (${e.code})` : e.code;
 }
 

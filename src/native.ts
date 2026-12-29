@@ -50,7 +50,11 @@ export interface KitResult {
 
 export interface Progress { done?: number; total?: number; text?: string }
 
-/** Lỗi theo PROTOCOL (code) hoặc lỗi kết nối (code = "native"). / Protocol error or connection error ("native"). */
+/**
+ * Lỗi theo PROTOCOL (code), lỗi kết nối (code = "native" – chưa cài / chưa kết nối / app đã gỡ) hoặc app không trả lời kịp
+ * (code = "timeout" – app treo; KHÔNG phải "chưa kết nối").
+ * Protocol error (code), connection error ("native" – not installed / removed) or no reply in time ("timeout" – app hung).
+ */
 export class KitError extends Error {
   code: string;
   constructor(code: string, message: string) {
@@ -84,7 +88,7 @@ export async function nativeCall<T = unknown>(host: string, method: string, para
   try {
     const reply = await Promise.race([
       ext.runtime.sendNativeMessage(host, { id, method, params, lang }),
-      new Promise((_, rej) => (timer = setTimeout(() => rej(new KitError('native', 'Timeout')), timeoutMs))),
+      new Promise((_, rej) => (timer = setTimeout(() => rej(new KitError('timeout', 'Timeout')), timeoutMs))),
     ]);
     return unwrap(reply, id) as T;
   } catch (e) {
@@ -94,19 +98,41 @@ export async function nativeCall<T = unknown>(host: string, method: string, para
   }
 }
 
-/** Lệnh có tiến độ: runtime.connectNative, giữ cổng tới khi có result / error. / Streaming call with progress. */
+/** Lệnh có tiến độ im lặng quá chừng này (không progress, không kết quả) = app treo. / Silence limit for streaming calls. */
+export const STREAM_IDLE_MS = 120_000;
+
+/**
+ * Lệnh có tiến độ: runtime.connectNative, giữ cổng tới khi có result / error. Im lặng quá `idleMs` (mỗi tin progress tính lại từ
+ * đầu) → đóng cổng (trình duyệt dừng chương trình nhận) và báo lỗi "timeout" thay vì quay mãi.
+ * Streaming call with progress. Silent for `idleMs` (reset by every progress message) → disconnect and fail with "timeout".
+ */
 export async function nativeStream<T = unknown>(
   host: string,
   method: string,
   params: Record<string, unknown>,
   onProgress: (p: Progress) => void,
   langOverride?: Lang,
+  idleMs = STREAM_IDLE_MS,
 ): Promise<T> {
   const id = nextId();
   const lang = langOverride ?? (await getLang());
   return new Promise<T>((resolve, reject) => {
     let done = false;
     let port: chrome.runtime.Port;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const finish = () => {
+      done = true;
+      clearTimeout(timer);
+    };
+    const arm = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (done) return;
+        finish();
+        try { port.disconnect(); } catch { /* đã đóng / already closed */ }
+        reject(new KitError('timeout', 'Timeout'));
+      }, idleMs);
+    };
     try {
       port = ext.runtime.connectNative(host);
     } catch (e) {
@@ -116,10 +142,11 @@ export async function nativeStream<T = unknown>(
     port.onMessage.addListener((msg: any) => {
       if (done) return;
       if (msg && msg.progress && msg.id === id) {
+        arm();
         onProgress(msg.progress as Progress);
         return;
       }
-      done = true;
+      finish();
       try {
         resolve(unwrap(msg, id) as T);
       } catch (e) {
@@ -129,10 +156,11 @@ export async function nativeStream<T = unknown>(
     });
     port.onDisconnect.addListener((p) => {
       if (done) return;
-      done = true;
+      finish();
       const err = (ext.runtime.lastError ?? (p as unknown as { error?: Error }).error)?.message ?? 'Native host has exited.';
       reject(new KitError('native', err));
     });
+    arm();
     port.postMessage({ id, method, params, lang });
   });
 }
