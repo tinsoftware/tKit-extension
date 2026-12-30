@@ -55,6 +55,10 @@ test('matchValue: host', () => {
   ok('host', 'TinSoftware.net', 'tinsoftware.net');
   ok('host', 'https://www.tinsoftware.net/app/tnetkit?x=1', 'www.tinsoftware.net');
   ok('host', 'example.com:443', 'example.com');
+  // địa chỉ email → tên miền (lệnh kiểm tra email tên miền) / e-mail → its domain
+  ok('host', 'admin@Example.com', 'example.com');
+  ok('host', 'mailto:ke-toan@cong-ty.vn', 'cong-ty.vn');
+  ok('ipOrHost', 'it@192.0.2.10', '192.0.2.10');
   no('host', '1.1.1.1');
   no('host', 'router');
   no('host', 'hello world');

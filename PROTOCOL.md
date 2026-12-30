@@ -112,6 +112,15 @@ Lỗi: `scope` (ngoài dải nội bộ) · `bad_params` (dải sai / quá /22) 
 ```
 `kindId`: `unknown` · `router` · `pc` · `server` · `printer` · `camera` · `nas` · `phone` · `iot` · `network` · `vm`.
 
+## 6a. Lệnh riêng tNetKit bổ sung (công cụ mới 12/2026)
+
+| Lệnh | `params` | kind | contexts · match | Làm gì |
+|---|---|---|---|---|
+| `tnk.swhealth` | `value` (IP / tên switch) | read | `selection` · `page` · `ipOrHost` | sức khoẻ cổng & PoE từ lần đọc SNMP gần nhất |
+| `tnk.email` | `value` (tên miền hoặc địa chỉ email – extension lấy phần sau `@`) | read | `selection` · `page` · `host` | MX / SPF / DKIM / DMARC / MTA-STS / TLS-RPT / BIMI |
+| `tnk.speed` | – | action | `popup` | đo tốc độ Internet (tiến độ), dòng tốc độ trong `tkit.status` |
+| `tnk.cve` | `value` (thiết bị / CPE) | read | `selection` | lỗ hổng đã công bố (NVD) + CISA KEV |
+
 ## 6b. Lệnh riêng – đợt 3
 
 Mọi lệnh chỉ **mở app giao diện** (`KitNativeLaunch`) hoặc **đọc** – không xoá / sửa tệp, không tự kết nối, không trả mật khẩu / mã truy cập.

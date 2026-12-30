@@ -48,6 +48,12 @@ import loaderCircle from 'lucide-static/icons/loader-circle.svg';
 import x from 'lucide-static/icons/x.svg';
 import listChecks from 'lucide-static/icons/list-checks.svg';
 
+// công cụ mới tNetKit (sức khoẻ cổng, email, NTP, tốc độ, CVE) / new tNetKit tools
+import cable from 'lucide-static/icons/cable.svg';
+import mailCheck from 'lucide-static/icons/mail-check.svg';
+import clock from 'lucide-static/icons/clock.svg';
+import gauge from 'lucide-static/icons/gauge.svg';
+import shieldAlert from 'lucide-static/icons/shield-alert.svg';
 const ICONS: Record<string, string> = {
   'activity': activity,
   'wifi': wifi,
@@ -95,6 +101,11 @@ const ICONS: Record<string, string> = {
   'loader-circle': loaderCircle,
   'x': x,
   'list-checks': listChecks,
+  'cable': cable,
+  'mail-check': mailCheck,
+  'clock': clock,
+  'gauge': gauge,
+  'shield-alert': shieldAlert,
 };
 
 // Tên cũ / tên khác app có thể gửi → tên hiện hành. / Legacy names an app may send → current names.
