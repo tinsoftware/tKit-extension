@@ -132,6 +132,9 @@ export function parsePath(raw: string): string | null {
 }
 
 function hostOf(s: string): string {
+  // địa chỉ email (kể cả mailto:) → tên miền sau @ / e-mail address (incl. mailto:) → the domain after @
+  const em = /^(?:mailto:)?[^\s@/:]+@([^\s@/?#]+)$/i.exec(s);
+  if (em) s = em[1];
   // URL → tên máy; bỏ cổng ở dạng host:port / URL → host name; strip :port
   const u = parseUrl(s) ?? (/^[^\s/]+\//.test(s) ? parseUrl(`http://${s}`) : null);
   let h = u ? u.hostname : s;
