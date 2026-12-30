@@ -83,6 +83,7 @@ async function activeTabUrl(): Promise<string | undefined> {
 
 function errText(e: KitError, app: KitApp): string {
   if (e.code === 'native') return t('notConnectedHint');
+  if (e.code === 'timeout') return `${t('err_timeout')} – ${app.name}`;
   if (e.code === 'pro') return e.message || t('needPro');
   return `${e.message || e.code} (${e.code}) – ${app.name}`;
 }

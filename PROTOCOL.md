@@ -130,7 +130,7 @@ Mọi lệnh chỉ **mở app giao diện** (`KitNativeLaunch`) hoặc **đọc*
 | `tcc.live` · `tcc.find` · `tcc.rec` · `tcc.health` | – | action | `popup` | mở `--page live` / `scan` / `rec` / `health` |
 | `tcc.status` | – | read | – | như `tkit.status`: số thiết bị / kênh đã thêm |
 
-`pages` (`tkit.open`): tCleanKit `clean, details, storage, ai, apps, software, history, settings, browser`; tMediaKit `tvid, tkar, taud, tpix`;
+`pages` (`tkit.open`): tCleanKit `clean, details, storage, ai, apps, software, history, settings` (rác trình duyệt: lệnh `tck.browsers`); tMediaKit `tvid, tkar, taud, tpix`;
 tDesKit `tremote, trecord, tshare, ttvkit`; tCamKit `live, scan, rec, tool, health, overview, events`.
 
 ## 7. Cầu nối bản web
@@ -161,7 +161,9 @@ Trang web của tinsoftware gọi app trên máy **qua extension** (không mở 
   **CHO PHÉP** / **TỪ CHỐI**; lựa chọn nhớ trong `storage.local` (`webPerms`), lần sau không hỏi. Đóng cửa sổ không bấm = từ chối lần đó (không nhớ).
   Trang tuỳ chọn liệt kê các trang đã cho phép / từ chối, **Thu hồi** / **Xoá** để hỏi lại.
 - Mã lỗi thêm: `forbidden` (origin / lệnh không được phép) · `denied` (người dùng từ chối) · `busy` (trang đang có một lần quét) ·
-  `native` (chưa cài / chưa kết nối app) + mã lỗi của app (mục 2).
+  `native` (chưa cài / chưa kết nối app) · `timeout` (app không trả lời: lệnh ngắn quá thời hạn, lệnh có tiến độ im lặng quá 120 giây –
+  extension đóng cổng) · `gone` (đường `postMessage` của Firefox: phần nền của extension đóng cầu nối giữa chừng – tải lại / bị dừng)
+  + mã lỗi của app (mục 2).
 - Extension không gửi gì lên máy chủ; trang web nhận kết quả và tự chịu trách nhiệm (bản web tNetKit chỉ hiển thị trong trình duyệt).
 
 ## 8. Kiểm tra

@@ -13,12 +13,20 @@ window.addEventListener('message', (ev: MessageEvent) => {
   const post = (o: Record<string, unknown>) => window.postMessage({ type: 'tkit-res', id: d.id, ...o }, ORIGIN);
   if (d.stream) {
     const port = api.runtime.connect({ name: 'tkit-web' });
+    let answered = false;
     port.onMessage.addListener((m: any) => {
       if (m && m.progress) post({ progress: m.progress });
       else {
+        answered = true;
         post({ reply: m });
         port.disconnect();
       }
+    });
+    // nền đóng cổng mà chưa trả lời (extension tải lại / nền bị dừng) → báo trang, không để trang chờ mãi
+    // background closed the port without a reply (extension reloaded / stopped) → tell the page instead of hanging
+    port.onDisconnect.addListener(() => {
+      if (!answered) post({ reply: { ok: false, error: { code: 'gone', message: 'Port closed' } } });
+      answered = true;
     });
     port.postMessage(d.msg);
   } else {
